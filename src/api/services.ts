@@ -17,10 +17,12 @@ export interface PublicService {
   requiredDocuments: string[]
   authority: string
   applicationUrl: string
+  applyUrl?: string
   active: boolean
   benefits?: string
   maxBenefitAmount?: number
   schemeType?: string
+  state?: string
   applicationOpenDate?: string
   applicationCloseDate?: string
 }

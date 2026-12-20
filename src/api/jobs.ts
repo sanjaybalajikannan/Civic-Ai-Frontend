@@ -7,6 +7,7 @@ export interface GovernmentJob {
   organization: string
   department: string
   category: string
+  state?: string
   vacancies?: number
   qualifications: string[]
   minAge?: number
@@ -16,6 +17,7 @@ export interface GovernmentJob {
   examDate?: string
   salary?: string
   officialUrl: string
+  applyUrl?: string
   jobType: string
   fetchedAt?: string
 }

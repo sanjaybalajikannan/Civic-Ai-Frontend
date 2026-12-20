@@ -134,18 +134,18 @@ export default function JobDetail() {
             </section>
 
             <div className="flex gap-3 pt-2">
-              <a href={job.officialUrl} target="_blank" rel="noreferrer"
+              <a href={job.applyUrl || job.officialUrl} target="_blank" rel="noreferrer"
                 className="flex-1 bg-[#0F766E] text-white px-5 py-3 rounded-xl hover:bg-teal-700 font-medium text-sm text-center transition-colors">
-                Apply on Official Website ↗
+                Apply Now ↗
               </a>
               <a href={job.officialUrl} target="_blank" rel="noreferrer"
                 className="bg-[#1D4ED8] text-white px-5 py-3 rounded-xl hover:bg-blue-800 font-medium text-sm transition-colors">
-                {job.organization}
+                Official Portal
               </a>
             </div>
 
             <p className="text-xs text-[#475569] border-t border-[#E2E8F0] pt-4">
-              AI-generated listing based on official notifications. Always verify details at{' '}
+              AI-generated listing. Always verify all details — vacancy count, salary, eligibility, and deadlines — at the official portal before applying.{' '}
               <a href={job.officialUrl} target="_blank" rel="noreferrer" className="text-[#1D4ED8] hover:underline">
                 {job.officialUrl}
               </a>

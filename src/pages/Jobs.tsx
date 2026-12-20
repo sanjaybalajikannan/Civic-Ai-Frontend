@@ -44,7 +44,7 @@ export default function Jobs() {
         <div className="max-w-5xl mx-auto">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-blue-200 text-sm mb-1">Updated by AI every hour</p>
+              <p className="text-blue-200 text-sm mb-1">Updated by AI every 5 minutes</p>
               <h1 className="text-2xl font-bold mb-1">Government Jobs</h1>
               <p className="text-blue-100 text-sm">Central &amp; State government job notifications — UPSC, SSC, RRB, IBPS and more</p>
             </div>
@@ -166,7 +166,7 @@ export default function Jobs() {
           <div className="text-center py-12">
             <p className="text-5xl mb-3">🏛️</p>
             <h3 className="font-semibold text-[#475569] mb-2">No jobs found</h3>
-            <p className="text-[#475569] text-sm">The AI feed refreshes every hour. Check back soon.</p>
+            <p className="text-[#475569] text-sm">The AI feed refreshes every 5 minutes. Check back soon.</p>
           </div>
         )}
       </div>

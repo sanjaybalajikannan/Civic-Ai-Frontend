@@ -411,6 +411,9 @@ export default function AiAdvisor() {
             <p className="text-xs text-[#475569] text-center mt-1.5">
               Press Enter to send · Shift+Enter for new line
             </p>
+            <p className="text-xs text-[#94A3B8] text-center mt-1">
+              CivicAI can make mistakes. Please verify important information from official government portals.
+            </p>
           </div>
         </div>
       </div>

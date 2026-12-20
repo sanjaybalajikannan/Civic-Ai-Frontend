@@ -19,7 +19,7 @@ const CARDS = [
     to: '/services',
     icon: '📋',
     title: 'Browse Schemes',
-    desc: 'Explore 20+ government schemes across health, education, agriculture, housing.',
+    desc: 'Explore government schemes across health, education, agriculture, housing.',
     iconBg: 'bg-[#DBEAFE]',
     badge: null,
     badgeColor: '',
@@ -73,11 +73,13 @@ function daysUntil(iso?: string) {
 export default function Dashboard() {
   const [closingSoon, setClosingSoon] = useState<PublicService[]>([])
   const [urgentJobs, setUrgentJobs] = useState<GovernmentJob[]>([])
+  const [schemeCount, setSchemeCount] = useState<number | null>(null)
   const userName = getUserName()
 
   useEffect(() => {
     servicesApi.closingSoon().then(setClosingSoon).catch(() => {})
     jobsApi.closingSoon().then(setUrgentJobs).catch(() => {})
+    servicesApi.list({ size: 1 }).then(p => setSchemeCount(p.totalElements)).catch(() => {})
   }, [])
 
   return (
@@ -100,7 +102,7 @@ export default function Dashboard() {
           <div className="flex flex-wrap gap-4 mt-5">
             <div className="flex items-center gap-1.5 text-xs text-blue-200">
               <span className="w-1.5 h-1.5 bg-green-400 rounded-full"></span>
-              20+ Schemes available
+              {schemeCount != null ? `${schemeCount} Scheme${schemeCount !== 1 ? 's' : ''} available` : 'Schemes available'}
             </div>
             <div className="flex items-center gap-1.5 text-xs text-blue-200">
               <span className="w-1.5 h-1.5 bg-blue-400 rounded-full"></span>

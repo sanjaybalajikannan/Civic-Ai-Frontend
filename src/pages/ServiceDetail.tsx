@@ -173,15 +173,18 @@ export default function ServiceDetail() {
                 className="inline-flex items-center gap-2 bg-[#15803D] text-white px-5 py-2.5 rounded-xl hover:bg-green-700 text-sm font-medium transition-colors">
                 Check My Eligibility
               </Link>
+              <a href={service.applyUrl || service.applicationUrl} target="_blank" rel="noreferrer"
+                className="inline-flex items-center gap-2 bg-[#0F766E] text-white px-5 py-2.5 rounded-xl hover:bg-teal-700 text-sm font-medium transition-colors">
+                Apply Now ↗
+              </a>
               <a href={service.applicationUrl} target="_blank" rel="noreferrer"
                 className="inline-flex items-center gap-2 bg-[#1D4ED8] text-white px-5 py-2.5 rounded-xl hover:bg-blue-800 text-sm font-medium transition-colors">
-                Apply on official website ↗
+                Official Portal
               </a>
             </div>
 
             <p className="text-xs text-[#475569] border-t border-[#E2E8F0] pt-4">
-              Source: Official government portal. For the most accurate information,
-              visit{' '}
+              AI-aggregated data. Always verify eligibility, deadlines, and required documents at the official portal before applying.{' '}
               <a href={service.applicationUrl} target="_blank" rel="noreferrer"
                 className="text-[#1D4ED8] hover:underline">
                 {service.applicationUrl}
