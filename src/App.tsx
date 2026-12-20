@@ -16,6 +16,7 @@ import ApplicationDetail from './pages/ApplicationDetail'
 import Admin from './pages/Admin'
 import Jobs from './pages/Jobs'
 import JobDetail from './pages/JobDetail'
+import UserManagement from './pages/UserManagement'
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const token = localStorage.getItem('accessToken')
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="/admin" element={<PrivateRoute><Admin /></PrivateRoute>} />
         <Route path="/jobs" element={<PrivateRoute><Jobs /></PrivateRoute>} />
         <Route path="/jobs/:jobCode" element={<PrivateRoute><JobDetail /></PrivateRoute>} />
+        <Route path="/admin/users" element={<PrivateRoute><UserManagement /></PrivateRoute>} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>

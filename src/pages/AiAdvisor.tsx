@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, FormEvent } from 'react'
+import React, { useState, useRef, useEffect, FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import Navbar from '../components/Navbar'
@@ -89,6 +89,71 @@ function ServiceCard({ rec }: { rec: ServiceRecommendation }) {
   )
 }
 
+function renderMarkdown(text: string) {
+  const lines = text.split('\n')
+  const elements: React.ReactNode[] = []
+  let i = 0
+
+  while (i < lines.length) {
+    const line = lines[i]
+
+    if (/^### (.+)/.test(line)) {
+      elements.push(<p key={i} className="font-bold text-[#1E3A8A] text-sm mt-3 mb-1">{line.replace(/^### /, '')}</p>)
+    } else if (/^## (.+)/.test(line)) {
+      elements.push(<p key={i} className="font-bold text-[#1E3A8A] text-base mt-3 mb-1">{line.replace(/^## /, '')}</p>)
+    } else if (/^# (.+)/.test(line)) {
+      elements.push(<p key={i} className="font-bold text-[#1E3A8A] text-base mt-3 mb-1">{line.replace(/^# /, '')}</p>)
+    } else if (/^(\d+)\. (.+)/.test(line)) {
+      const items: string[] = []
+      while (i < lines.length && /^\d+\. /.test(lines[i])) {
+        items.push(lines[i].replace(/^\d+\. /, ''))
+        i++
+      }
+      elements.push(
+        <ol key={`ol-${i}`} className="list-decimal list-inside space-y-1 my-2 ml-1">
+          {items.map((item, j) => <li key={j} className="text-sm leading-relaxed">{inlineFormat(item)}</li>)}
+        </ol>
+      )
+      continue
+    } else if (/^[-•*] (.+)/.test(line)) {
+      const items: string[] = []
+      while (i < lines.length && /^[-•*] /.test(lines[i])) {
+        items.push(lines[i].replace(/^[-•*] /, ''))
+        i++
+      }
+      elements.push(
+        <ul key={`ul-${i}`} className="space-y-1 my-2 ml-1">
+          {items.map((item, j) => (
+            <li key={j} className="text-sm leading-relaxed flex gap-2">
+              <span className="text-[#0F766E] shrink-0 mt-0.5">•</span>
+              <span>{inlineFormat(item)}</span>
+            </li>
+          ))}
+        </ul>
+      )
+      continue
+    } else if (line.startsWith('---') || line.startsWith('___')) {
+      elements.push(<hr key={i} className="border-[#E2E8F0] my-2" />)
+    } else if (line.trim() === '') {
+      elements.push(<div key={i} className="h-1.5" />)
+    } else {
+      elements.push(<p key={i} className="text-sm leading-relaxed">{inlineFormat(line)}</p>)
+    }
+    i++
+  }
+  return elements
+}
+
+function inlineFormat(text: string): React.ReactNode {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g)
+  return parts.map((part, i) => {
+    if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={i} className="font-semibold">{part.slice(2, -2)}</strong>
+    if (/^\*[^*]+\*$/.test(part)) return <em key={i}>{part.slice(1, -1)}</em>
+    if (/^`[^`]+`$/.test(part)) return <code key={i} className="bg-[#F1F5F9] text-[#1D4ED8] px-1.5 py-0.5 rounded text-xs font-mono">{part.slice(1, -1)}</code>
+    return part
+  })
+}
+
 function MessageBubble({ msg }: { msg: ChatMessage }) {
   const isUser = msg.role === 'user'
   return (
@@ -104,7 +169,10 @@ function MessageBubble({ msg }: { msg: ChatMessage }) {
             ? 'bg-[#1D4ED8] text-white rounded-tr-sm shadow-sm'
             : 'bg-white border border-[#E2E8F0] text-[#0F172A] rounded-tl-sm shadow-sm'
         }`}>
-          <p className="whitespace-pre-wrap">{msg.content}</p>
+          {isUser
+            ? <p className="whitespace-pre-wrap text-sm">{msg.content}</p>
+            : <div className="space-y-0.5">{renderMarkdown(msg.content)}</div>
+          }
         </div>
         <p className="text-xs text-[#475569] mt-1 px-1">{formatTime(msg.timestamp)}</p>
         {msg.recommendations && msg.recommendations.length > 0 && (

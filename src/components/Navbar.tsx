@@ -9,10 +9,20 @@ const NAV_LINKS = [
   { to: '/applications', label: 'Applications', icon: '📁' },
 ]
 
+function getRole(): string | null {
+  try {
+    const token = localStorage.getItem('accessToken')
+    if (!token) return null
+    const payload = JSON.parse(atob(token.split('.')[1])) as { roles?: string[] }
+    return payload.roles?.[0] ?? null
+  } catch { return null }
+}
+
 export default function Navbar() {
   const navigate = useNavigate()
   const location = useLocation()
   const [dark, setDark] = useState(() => localStorage.getItem('theme') === 'dark')
+  const role = getRole()
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
@@ -60,6 +70,17 @@ export default function Navbar() {
               </Link>
             ))}
           </div>
+
+          {role === 'ADMIN' && (
+            <Link to="/admin/users"
+              className={`hidden md:block px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                location.pathname.startsWith('/admin')
+                  ? 'bg-white/15 text-white'
+                  : 'text-blue-200 hover:text-white hover:bg-white/10'
+              }`}>
+              Users
+            </Link>
+          )}
 
           <div className="flex items-center gap-1">
             <button onClick={() => setDark(d => !d)}
