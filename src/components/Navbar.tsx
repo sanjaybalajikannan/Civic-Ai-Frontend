@@ -1,6 +1,18 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 
+function getInitials(): string {
+  try {
+    const token = localStorage.getItem('accessToken')
+    if (!token) return 'U'
+    const payload = JSON.parse(atob(token.split('.')[1])) as { name?: string; email?: string }
+    const name = payload.name || payload.email || ''
+    if (name.includes('@')) return name.slice(0, 2).toUpperCase()
+    const parts = name.trim().split(' ')
+    return parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : name.slice(0, 2).toUpperCase()
+  } catch { return 'U' }
+}
+
 const NAV_LINKS = [
   { to: '/dashboard', label: 'Home', icon: '🏠' },
   { to: '/services', label: 'Schemes', icon: '📋' },
@@ -88,6 +100,11 @@ export default function Navbar() {
               title={dark ? 'Switch to light mode' : 'Switch to dark mode'}>
               {dark ? '☀️' : '🌙'}
             </button>
+            <Link to="/profile"
+              className="w-7 h-7 rounded-full bg-[#0F766E] flex items-center justify-center text-white text-xs font-bold hover:bg-teal-600 transition-colors"
+              title="My Profile">
+              {getInitials()}
+            </Link>
             <button onClick={logout}
               className="text-xs text-blue-200 hover:text-white hover:bg-white/10 transition-all px-3 py-1.5 rounded-lg">
               Sign out
