@@ -9,6 +9,10 @@ function formatDate(iso?: string) {
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
+function isClosed(closeDate?: string) {
+  return !!closeDate && new Date(closeDate).getTime() < Date.now()
+}
+
 export default function JobDetail() {
   const { jobCode } = useParams<{ jobCode: string }>()
   const [job, setJob] = useState<GovernmentJob | null>(null)
@@ -134,10 +138,16 @@ export default function JobDetail() {
             </section>
 
             <div className="flex gap-3 pt-2">
-              <a href={job.applyUrl || job.officialUrl} target="_blank" rel="noreferrer"
-                className="flex-1 bg-[#0F766E] text-white px-5 py-3 rounded-xl hover:bg-teal-700 font-medium text-sm text-center transition-colors">
-                Apply Now ↗
-              </a>
+              {isClosed(job.applicationCloseDate) ? (
+                <div className="flex-1 bg-[#F1F5F9] text-[#94A3B8] px-5 py-3 rounded-xl font-medium text-sm text-center border border-[#E2E8F0]">
+                  Applications Closed
+                </div>
+              ) : (
+                <a href={job.applyUrl || job.officialUrl} target="_blank" rel="noreferrer"
+                  className="flex-1 bg-[#0F766E] text-white px-5 py-3 rounded-xl hover:bg-teal-700 font-medium text-sm text-center transition-colors">
+                  Apply Now ↗
+                </a>
+              )}
               <a href={job.officialUrl} target="_blank" rel="noreferrer"
                 className="bg-[#1D4ED8] text-white px-5 py-3 rounded-xl hover:bg-blue-800 font-medium text-sm transition-colors">
                 Official Portal

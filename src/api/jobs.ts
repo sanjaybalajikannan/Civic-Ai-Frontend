@@ -31,10 +31,11 @@ export interface JobPage {
 }
 
 export const jobsApi = {
-  list: (params?: { category?: string; q?: string; page?: number; size?: number }) => {
+  list: (params?: { category?: string; q?: string; itemType?: string; page?: number; size?: number }) => {
     const qs = new URLSearchParams()
     if (params?.category) qs.set('category', params.category)
     if (params?.q) qs.set('q', params.q)
+    if (params?.itemType) qs.set('itemType', params.itemType)
     if (params?.page != null) qs.set('page', String(params.page))
     if (params?.size != null) qs.set('size', String(params.size))
     return api.get<JobPage>(`/api/v1/jobs?${qs}`)

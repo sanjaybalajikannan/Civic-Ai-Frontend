@@ -145,11 +145,12 @@ function renderMarkdown(text: string) {
 }
 
 function inlineFormat(text: string): React.ReactNode {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g)
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|https?:\/\/[^\s<>"]+)/g)
   return parts.map((part, i) => {
     if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={i} className="font-semibold">{part.slice(2, -2)}</strong>
     if (/^\*[^*]+\*$/.test(part)) return <em key={i}>{part.slice(1, -1)}</em>
     if (/^`[^`]+`$/.test(part)) return <code key={i} className="bg-[#F1F5F9] text-[#1D4ED8] px-1.5 py-0.5 rounded text-xs font-mono">{part.slice(1, -1)}</code>
+    if (/^https?:\/\//.test(part)) return <a key={i} href={part} target="_blank" rel="noreferrer" className="text-[#1D4ED8] underline hover:text-blue-800 break-all">{part}</a>
     return part
   })
 }
@@ -336,7 +337,7 @@ export default function AiAdvisor() {
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 bg-gradient-to-br from-[#6D28D9] to-[#1D4ED8] rounded-lg flex items-center justify-center text-white text-xs font-bold">AI</div>
               <span className="text-sm font-semibold text-[#0F172A] dark:text-[#E5EAF3]">Government Schemes Assistant</span>
-              <span className="text-xs text-[#475569] hidden sm:inline">· {messages.length - 1} messages</span>
+              <span className="text-xs text-[#475569] hidden sm:inline">· {messages.filter(m => m.role === 'user').length} messages</span>
             </div>
             <div className="flex items-center gap-2">
               <button onClick={newChat}

@@ -9,6 +9,10 @@ const CAT_ICONS: Record<string, string> = {
   HOUSING: '🏠', WOMEN_WELFARE: '👩', DISABILITY: '♿',
 }
 
+function isClosed(closeDate?: string) {
+  return !!closeDate && new Date(closeDate).getTime() < Date.now()
+}
+
 export default function ServiceDetail() {
   const { serviceCode } = useParams<{ serviceCode: string }>()
   const [service, setService] = useState<PublicService | null>(null)
@@ -173,10 +177,16 @@ export default function ServiceDetail() {
                 className="inline-flex items-center gap-2 bg-[#15803D] text-white px-5 py-2.5 rounded-xl hover:bg-green-700 text-sm font-medium transition-colors">
                 Check My Eligibility
               </Link>
-              <a href={service.applyUrl || service.applicationUrl} target="_blank" rel="noreferrer"
-                className="inline-flex items-center gap-2 bg-[#0F766E] text-white px-5 py-2.5 rounded-xl hover:bg-teal-700 text-sm font-medium transition-colors">
-                Apply Now ↗
-              </a>
+              {isClosed(service.applicationCloseDate) ? (
+                <div className="inline-flex items-center gap-2 bg-[#F1F5F9] text-[#94A3B8] px-5 py-2.5 rounded-xl text-sm font-medium border border-[#E2E8F0]">
+                  Applications Closed
+                </div>
+              ) : (
+                <a href={service.applyUrl || service.applicationUrl} target="_blank" rel="noreferrer"
+                  className="inline-flex items-center gap-2 bg-[#0F766E] text-white px-5 py-2.5 rounded-xl hover:bg-teal-700 text-sm font-medium transition-colors">
+                  Apply Now ↗
+                </a>
+              )}
               <a href={service.applicationUrl} target="_blank" rel="noreferrer"
                 className="inline-flex items-center gap-2 bg-[#1D4ED8] text-white px-5 py-2.5 rounded-xl hover:bg-blue-800 text-sm font-medium transition-colors">
                 Official Portal
