@@ -114,33 +114,37 @@ export default function ServiceDetail() {
               </section>
             )}
 
-            <section>
-              <h2 className="font-semibold text-[#0F172A] dark:text-[#E5EAF3] mb-3 flex items-center gap-2">
-                <span>✅</span> Eligibility Criteria
-              </h2>
-              <ul className="space-y-2">
-                {service.eligibilityRules.map((r, i) => (
-                  <li key={i} className="flex items-start gap-3 bg-[#DCFCE7] rounded-lg px-4 py-2.5">
-                    <span className="text-[#15803D] mt-0.5 shrink-0">✓</span>
-                    <span className="text-sm text-[#475569]">{r.description}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            {(service.eligibilityRules?.length ?? 0) > 0 && (
+              <section>
+                <h2 className="font-semibold text-[#0F172A] dark:text-[#E5EAF3] mb-3 flex items-center gap-2">
+                  <span>✅</span> Eligibility Criteria
+                </h2>
+                <ul className="space-y-2">
+                  {service.eligibilityRules!.map((r, i) => (
+                    <li key={i} className="flex items-start gap-3 bg-[#DCFCE7] rounded-lg px-4 py-2.5">
+                      <span className="text-[#15803D] mt-0.5 shrink-0">✓</span>
+                      <span className="text-sm text-[#475569]">{r.description}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
-            <section>
-              <h2 className="font-semibold text-[#0F172A] dark:text-[#E5EAF3] mb-3 flex items-center gap-2">
-                <span>📄</span> Required Documents
-              </h2>
-              <div className="grid grid-cols-2 gap-2">
-                {service.requiredDocuments.map((d, i) => (
-                  <div key={i} className="flex items-center gap-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3 py-2">
-                    <span className="text-[#475569] text-xs">•</span>
-                    <span className="text-sm text-[#475569]">{d}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
+            {(service.requiredDocuments?.length ?? 0) > 0 && (
+              <section>
+                <h2 className="font-semibold text-[#0F172A] dark:text-[#E5EAF3] mb-3 flex items-center gap-2">
+                  <span>📄</span> Required Documents
+                </h2>
+                <div className="grid grid-cols-2 gap-2">
+                  {service.requiredDocuments!.map((d, i) => (
+                    <div key={i} className="flex items-center gap-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3 py-2">
+                      <span className="text-[#475569] text-xs">•</span>
+                      <span className="text-sm text-[#475569]">{d}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
 
             {/* Key Dates */}
             {hasWindow && (

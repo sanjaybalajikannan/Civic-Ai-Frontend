@@ -13,8 +13,8 @@ export interface PublicService {
   serviceName: string
   category: string
   description: string
-  eligibilityRules: EligibilityRule[]
-  requiredDocuments: string[]
+  eligibilityRules?: EligibilityRule[]
+  requiredDocuments?: string[]
   authority: string
   applicationUrl: string
   applyUrl?: string

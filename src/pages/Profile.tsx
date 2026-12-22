@@ -128,7 +128,17 @@ export default function Profile() {
     )
   }
 
-  if (!profile) return null
+  if (!profile) return (
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1220]">
+      <Navbar />
+      <div className="flex items-center justify-center py-24">
+        <div className="text-center">
+          <p className="text-[#B91C1C] mb-3">Could not load profile. Please try again.</p>
+          <button onClick={() => window.location.reload()} className="text-[#1D4ED8] underline text-sm">Reload</button>
+        </div>
+      </div>
+    </div>
+  )
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1220]">
