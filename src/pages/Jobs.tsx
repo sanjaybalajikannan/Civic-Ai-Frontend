@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { jobsApi, type GovernmentJob, type JobPage } from '../api/jobs'
 import Navbar from '../components/Navbar'
@@ -44,10 +44,12 @@ export default function Jobs() {
   const [category, setCategory] = useState('')
   const [itemType, setItemType] = useState('')
   const [q, setQ] = useState('')
+  const [inputValue, setInputValue] = useState('')
   const [currentPage, setCurrentPage] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     setLoading(true)
@@ -59,6 +61,15 @@ export default function Jobs() {
   }, [category, q, itemType, currentPage])
 
   function changeFilter() { setCurrentPage(0) }
+
+  function handleSearch(value: string) {
+    setInputValue(value)
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => {
+      setQ(value)
+      setCurrentPage(0)
+    }, 400)
+  }
 
   const jobs = data ? sortWithClosedLast(data.content) : []
 
@@ -128,7 +139,7 @@ export default function Jobs() {
         <div className="relative mb-5">
           <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#475569] text-sm">🔍</span>
           <input type="text" placeholder="Search by title, organization, state…"
-            value={q} onChange={e => { setQ(e.target.value); changeFilter() }}
+            value={inputValue} onChange={e => handleSearch(e.target.value)}
             className="w-full border border-[#E2E8F0] bg-white dark:bg-[#111A2E] dark:border-[#22304A] dark:text-[#E5EAF3] rounded-xl pl-10 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] text-sm shadow-sm" />
         </div>
 

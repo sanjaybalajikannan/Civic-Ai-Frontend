@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { servicesApi, type PublicService, type Page } from '../api/services'
 import Navbar from '../components/Navbar'
@@ -41,28 +41,40 @@ export default function Services() {
   const [category, setCategory] = useState('')
   const [sourceFilter, setSourceFilter] = useState('')
   const [q, setQ] = useState('')
+  const [inputValue, setInputValue] = useState('')
   const [currentPage, setCurrentPage] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     setLoading(true)
     setError('')
-    // Central/State filter appends to search query
-    const searchQ = sourceFilter === 'central'
-      ? (q ? q + ' central' : 'central')
-      : sourceFilter === 'state'
-      ? (q ? q : 'state')
-      : q || undefined
-    servicesApi.list({ category: category || undefined, q: searchQ, page: currentPage, size: 15 })
+    servicesApi.list({ category: category || undefined, q: q || undefined, page: currentPage, size: 15 })
       .then(setServices)
       .catch(e => setError(e.message))
       .finally(() => setLoading(false))
-  }, [category, q, sourceFilter, currentPage])
+  }, [category, q, currentPage])
 
   function changeFilter() { setCurrentPage(0) }
 
-  const items = services ? sortWithClosedLast(services.content) : []
+  function handleSearch(value: string) {
+    setInputValue(value)
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => {
+      setQ(value)
+      setCurrentPage(0)
+    }, 400)
+  }
+
+  // Source filter applied client-side on the fetched page so it uses the real state field
+  const items = services ? sortWithClosedLast(
+    services.content.filter(s => {
+      if (sourceFilter === 'central') return !s.state
+      if (sourceFilter === 'state') return !!s.state
+      return true
+    })
+  ) : []
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1220]">
@@ -111,7 +123,7 @@ export default function Services() {
         <div className="relative mb-5">
           <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#475569] text-sm">🔍</span>
           <input type="text" placeholder="Search schemes by name, state, or description…"
-            value={q} onChange={e => { setQ(e.target.value); changeFilter() }}
+            value={inputValue} onChange={e => handleSearch(e.target.value)}
             className="w-full border border-[#E2E8F0] bg-white dark:bg-[#111A2E] dark:border-[#22304A] dark:text-[#E5EAF3] rounded-xl pl-10 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] text-sm shadow-sm" />
         </div>
 
@@ -177,7 +189,7 @@ export default function Services() {
             <p className="text-[#475569] text-4xl mb-3">🔍</p>
             <p className="text-[#475569]">
               No schemes found. Try a different search or{' '}
-              <button onClick={() => { setQ(''); setCategory(''); setSourceFilter(''); setCurrentPage(0) }} className="text-[#1D4ED8] underline">
+              <button onClick={() => { setQ(''); setInputValue(''); setCategory(''); setSourceFilter(''); setCurrentPage(0) }} className="text-[#1D4ED8] underline">
                 clear filters
               </button>.
             </p>

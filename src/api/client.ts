@@ -29,7 +29,21 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers['Authorization'] = `Bearer ${token}`
   }
 
-  const response = await fetch(`${BASE_URL}${path}`, { ...options, headers })
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 30000)
+
+  let response: Response
+  try {
+    response = await fetch(`${BASE_URL}${path}`, { ...options, headers, signal: controller.signal })
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiError('TIMEOUT', 'Request timed out. Please try again.', 408)
+    }
+    throw err
+  } finally {
+    clearTimeout(timeoutId)
+  }
+
   const envelope: ApiResponse<T> = await response.json()
 
   if (!envelope.success) {
@@ -48,7 +62,19 @@ async function requestForm<T>(path: string, body: FormData): Promise<T> {
   const headers: Record<string, string> = {}
   if (token) headers['Authorization'] = `Bearer ${token}`
   // Do NOT set Content-Type — browser sets it with boundary for multipart
-  const response = await fetch(`${BASE_URL}${path}`, { method: 'POST', headers, body })
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 30000)
+  let response: Response
+  try {
+    response = await fetch(`${BASE_URL}${path}`, { method: 'POST', headers, body, signal: controller.signal })
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiError('TIMEOUT', 'Request timed out. Please try again.', 408)
+    }
+    throw err
+  } finally {
+    clearTimeout(timeoutId)
+  }
   const envelope: ApiResponse<T> = await response.json()
   if (!envelope.success) {
     throw new ApiError(envelope.errorCode ?? 'UNKNOWN_ERROR', envelope.message, response.status)

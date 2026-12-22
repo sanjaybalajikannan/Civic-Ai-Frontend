@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 
 function getInitials(): string {
@@ -34,7 +34,10 @@ export default function Navbar() {
   const navigate = useNavigate()
   const location = useLocation()
   const [dark, setDark] = useState(() => localStorage.getItem('theme') === 'dark')
-  const role = getRole()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const role = useMemo(() => getRole(), [])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const initials = useMemo(() => getInitials(), [])
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
@@ -103,7 +106,7 @@ export default function Navbar() {
             <Link to="/profile"
               className="w-7 h-7 rounded-full bg-[#0F766E] flex items-center justify-center text-white text-xs font-bold hover:bg-teal-600 transition-colors"
               title="My Profile">
-              {getInitials()}
+              {initials}
             </Link>
             <button onClick={logout}
               className="text-xs text-blue-200 hover:text-white hover:bg-white/10 transition-all px-3 py-1.5 rounded-lg">

@@ -1,34 +1,17 @@
 import React, { useState, useRef, useEffect, FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { api, ApiError } from '../api/client'
 import Navbar from '../components/Navbar'
 
 interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
+  streaming?: boolean
   intent?: string
-  recommendations?: ServiceRecommendation[]
+  recommendations?: string[]  // service codes from streaming done event
   timestamp: number
 }
 
-interface ServiceRecommendation {
-  serviceCode: string
-  serviceName: string
-  matchScore: number
-  matchedEligibilityRules: string[]
-  requiredDocuments: string[]
-  authority: string
-  applicationUrl: string
-  disclaimer: string
-}
-
-interface AiChatResponse {
-  intent: string
-  answer: string
-  recommendations: ServiceRecommendation[]
-}
-
-const STORAGE_KEY = 'civicai_chat_v1'
+const STORAGE_KEY = 'civicai_chat_v2'
 
 const GREETING: ChatMessage = {
   role: 'assistant',
@@ -45,88 +28,53 @@ const QUICK_PROMPTS = [
   'PM MUDRA Yojana benefits',
 ]
 
+const INTENT_LABELS: Record<string, string> = {
+  FIND_SERVICES: '🔍 Searching schemes…',
+  FIND_JOBS: '💼 Looking up jobs…',
+  ELIGIBILITY: '✅ Checking eligibility…',
+  INFORMATION: '💬 Thinking…',
+  GREETING: '👋',
+}
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
+
 function formatTime(ts: number) {
   return new Date(ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
 }
 
-function ServiceCard({ rec }: { rec: ServiceRecommendation }) {
-  return (
-    <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 mt-2 shadow-sm hover:shadow-md transition-shadow">
-      <div className="flex justify-between items-start mb-2">
-        <h3 className="font-semibold text-[#1D4ED8] text-sm leading-tight flex-1 mr-2">{rec.serviceName}</h3>
-        <span className={`text-xs px-2 py-0.5 rounded-full font-bold shrink-0 ${
-          rec.matchScore >= 80 ? 'bg-[#DCFCE7] text-[#15803D]' :
-          rec.matchScore >= 60 ? 'bg-[#EDE9FE] text-[#6D28D9]' : 'bg-[#F1F5F9] text-[#475569]'
-        }`}>
-          {rec.matchScore}% match
-        </span>
-      </div>
-      <p className="text-xs text-[#475569] mb-2">{rec.authority}</p>
-      {rec.matchedEligibilityRules.length > 0 && (
-        <div className="mb-3 space-y-1">
-          {rec.matchedEligibilityRules.slice(0, 2).map((r, i) => (
-            <div key={i} className="text-xs text-[#475569] flex items-center gap-1.5">
-              <span className="text-[#15803D] shrink-0">✓</span>
-              <span>{r}</span>
-            </div>
-          ))}
-        </div>
-      )}
-      <div className="flex gap-2 flex-wrap">
-        <Link to={`/eligibility/${rec.serviceCode}`}
-          className="text-xs bg-[#15803D] text-white px-3 py-1.5 rounded-lg hover:bg-green-700 font-medium transition-colors">
-          Check Eligibility
-        </Link>
-        <a href={rec.applicationUrl} target="_blank" rel="noreferrer"
-          className="text-xs bg-[#1D4ED8] text-white px-3 py-1.5 rounded-lg hover:bg-blue-800 font-medium transition-colors">
-          Official Site ↗
-        </a>
-      </div>
-      {rec.disclaimer && (
-        <p className="text-xs text-[#475569] mt-2 pt-2 border-t border-[#E2E8F0]">{rec.disclaimer}</p>
-      )}
-    </div>
-  )
+function inlineFormat(text: string): React.ReactNode {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|https?:\/\/[^\s<>"]+)/g)
+  return parts.map((part, i) => {
+    if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={i} className="font-semibold">{part.slice(2, -2)}</strong>
+    if (/^\*[^*]+\*$/.test(part)) return <em key={i}>{part.slice(1, -1)}</em>
+    if (/^`[^`]+`$/.test(part)) return <code key={i} className="bg-[#F1F5F9] text-[#1D4ED8] px-1.5 py-0.5 rounded text-xs font-mono">{part.slice(1, -1)}</code>
+    if (/^https?:\/\//.test(part)) return <a key={i} href={part} target="_blank" rel="noreferrer" className="text-[#1D4ED8] underline hover:text-blue-800 break-all">{part}</a>
+    return part
+  })
 }
 
 function renderMarkdown(text: string) {
   const lines = text.split('\n')
   const elements: React.ReactNode[] = []
   let i = 0
-
   while (i < lines.length) {
     const line = lines[i]
-
-    if (/^### (.+)/.test(line)) {
-      elements.push(<p key={i} className="font-bold text-[#1E3A8A] text-sm mt-3 mb-1">{line.replace(/^### /, '')}</p>)
-    } else if (/^## (.+)/.test(line)) {
-      elements.push(<p key={i} className="font-bold text-[#1E3A8A] text-base mt-3 mb-1">{line.replace(/^## /, '')}</p>)
-    } else if (/^# (.+)/.test(line)) {
-      elements.push(<p key={i} className="font-bold text-[#1E3A8A] text-base mt-3 mb-1">{line.replace(/^# /, '')}</p>)
+    if (/^#{1,3} (.+)/.test(line)) {
+      elements.push(<p key={i} className="font-bold text-[#1E3A8A] text-sm mt-3 mb-1">{line.replace(/^#{1,3} /, '')}</p>)
     } else if (/^(\d+)\. (.+)/.test(line)) {
       const items: string[] = []
-      while (i < lines.length && /^\d+\. /.test(lines[i])) {
-        items.push(lines[i].replace(/^\d+\. /, ''))
-        i++
-      }
-      elements.push(
-        <ol key={`ol-${i}`} className="list-decimal list-inside space-y-1 my-2 ml-1">
-          {items.map((item, j) => <li key={j} className="text-sm leading-relaxed">{inlineFormat(item)}</li>)}
-        </ol>
-      )
+      while (i < lines.length && /^\d+\. /.test(lines[i])) { items.push(lines[i].replace(/^\d+\. /, '')); i++ }
+      elements.push(<ol key={`ol-${i}`} className="list-decimal list-inside space-y-1 my-2 ml-1">{items.map((it, j) => <li key={j} className="text-sm leading-relaxed">{inlineFormat(it)}</li>)}</ol>)
       continue
     } else if (/^[-•*] (.+)/.test(line)) {
       const items: string[] = []
-      while (i < lines.length && /^[-•*] /.test(lines[i])) {
-        items.push(lines[i].replace(/^[-•*] /, ''))
-        i++
-      }
+      while (i < lines.length && /^[-•*] /.test(lines[i])) { items.push(lines[i].replace(/^[-•*] /, '')); i++ }
       elements.push(
         <ul key={`ul-${i}`} className="space-y-1 my-2 ml-1">
-          {items.map((item, j) => (
+          {items.map((it, j) => (
             <li key={j} className="text-sm leading-relaxed flex gap-2">
               <span className="text-[#0F766E] shrink-0 mt-0.5">•</span>
-              <span>{inlineFormat(item)}</span>
+              <span>{inlineFormat(it)}</span>
             </li>
           ))}
         </ul>
@@ -144,41 +92,50 @@ function renderMarkdown(text: string) {
   return elements
 }
 
-function inlineFormat(text: string): React.ReactNode {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|https?:\/\/[^\s<>"]+)/g)
-  return parts.map((part, i) => {
-    if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={i} className="font-semibold">{part.slice(2, -2)}</strong>
-    if (/^\*[^*]+\*$/.test(part)) return <em key={i}>{part.slice(1, -1)}</em>
-    if (/^`[^`]+`$/.test(part)) return <code key={i} className="bg-[#F1F5F9] text-[#1D4ED8] px-1.5 py-0.5 rounded text-xs font-mono">{part.slice(1, -1)}</code>
-    if (/^https?:\/\//.test(part)) return <a key={i} href={part} target="_blank" rel="noreferrer" className="text-[#1D4ED8] underline hover:text-blue-800 break-all">{part}</a>
-    return part
-  })
-}
-
 function MessageBubble({ msg }: { msg: ChatMessage }) {
   const isUser = msg.role === 'user'
   return (
     <div className={`flex gap-2.5 mb-5 ${isUser ? 'flex-row-reverse' : ''}`}>
-      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0 mt-0.5 ${
-        isUser ? 'bg-[#0F766E]' : 'bg-[#6D28D9]'
-      }`}>
+      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0 mt-0.5 ${isUser ? 'bg-[#0F766E]' : 'bg-[#6D28D9]'}`}>
         {isUser ? 'You' : 'AI'}
       </div>
       <div className={`flex-1 max-w-[85%] ${isUser ? 'flex flex-col items-end' : ''}`}>
+        {/* Intent badge — shown while streaming */}
+        {!isUser && msg.streaming && msg.intent && (
+          <span className="text-xs text-[#6D28D9] mb-1 inline-block animate-pulse">
+            {INTENT_LABELS[msg.intent] ?? '💬 Thinking…'}
+          </span>
+        )}
         <div className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
           isUser
             ? 'bg-[#1D4ED8] text-white rounded-tr-sm shadow-sm'
-            : 'bg-white border border-[#E2E8F0] text-[#0F172A] rounded-tl-sm shadow-sm'
+            : 'bg-white dark:bg-[#111A2E] border border-[#E2E8F0] dark:border-[#22304A] text-[#0F172A] dark:text-[#E5EAF3] rounded-tl-sm shadow-sm'
         }`}>
-          {isUser
-            ? <p className="whitespace-pre-wrap text-sm">{msg.content}</p>
-            : <div className="space-y-0.5">{renderMarkdown(msg.content)}</div>
-          }
+          {isUser ? (
+            <p className="whitespace-pre-wrap text-sm">{msg.content}</p>
+          ) : (
+            <div className="space-y-0.5">
+              {renderMarkdown(msg.content)}
+              {msg.streaming && (
+                <span className="inline-block w-[2px] h-4 bg-[#6D28D9] animate-pulse ml-0.5 align-middle" />
+              )}
+            </div>
+          )}
         </div>
         <p className="text-xs text-[#475569] mt-1 px-1">{formatTime(msg.timestamp)}</p>
-        {msg.recommendations && msg.recommendations.length > 0 && (
-          <div className="w-full mt-1 space-y-2">
-            {msg.recommendations.map(rec => <ServiceCard key={rec.serviceCode} rec={rec} />)}
+
+        {/* Recommendation chips — service codes from streaming done event */}
+        {!isUser && (msg.recommendations?.length ?? 0) > 0 && (
+          <div className="mt-2 w-full">
+            <p className="text-xs text-[#475569] mb-1.5 font-medium">Relevant schemes:</p>
+            <div className="flex flex-wrap gap-2">
+              {msg.recommendations!.map(code => (
+                <Link key={code} to={`/services/${code}`}
+                  className="text-xs bg-[#DBEAFE] text-[#1D4ED8] border border-[#BFDBFE] rounded-full px-3 py-1.5 hover:bg-[#BFDBFE] transition-colors font-medium">
+                  📋 {code}
+                </Link>
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -194,7 +151,9 @@ export default function AiAdvisor() {
   const [restored, setRestored] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const abortRef = useRef<AbortController | null>(null)
 
+  // Restore from localStorage
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY)
@@ -208,9 +167,11 @@ export default function AiAdvisor() {
     } catch {}
   }, [])
 
+  // Persist to localStorage (but skip messages that are still streaming)
   useEffect(() => {
+    const stable = messages.filter(m => !m.streaming)
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ messages, savedAt: new Date().toISOString() }))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ messages: stable, savedAt: new Date().toISOString() }))
     } catch {}
   }, [messages])
 
@@ -219,10 +180,12 @@ export default function AiAdvisor() {
   }, [messages, loading])
 
   function newChat() {
+    if (abortRef.current) abortRef.current.abort()
     localStorage.removeItem(STORAGE_KEY)
     setMessages([{ ...GREETING, timestamp: Date.now() }])
     setRestored(false)
     setError('')
+    setLoading(false)
     textareaRef.current?.focus()
   }
 
@@ -235,29 +198,133 @@ export default function AiAdvisor() {
     setMessages(updatedMessages)
     setInput('')
     setLoading(true)
-
     if (textareaRef.current) textareaRef.current.style.height = 'auto'
 
-    const history = updatedMessages.slice(1, -1).map(m => ({
+    // Cancel any in-flight stream
+    if (abortRef.current) abortRef.current.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+
+    // Add a placeholder streaming message immediately
+    const placeholderMsg: ChatMessage = {
+      role: 'assistant',
+      content: '',
+      streaming: true,
+      timestamp: Date.now(),
+    }
+    setMessages(prev => [...prev, placeholderMsg])
+
+    // History: last 10 messages (5 exchanges), excluding the placeholder
+    const history = updatedMessages.slice(1).slice(-10).map(m => ({
       role: m.role,
-      content: m.role === 'assistant' && m.recommendations?.length
-        ? m.content + ` (showed ${m.recommendations.length} scheme recommendations)`
-        : m.content
+      content: m.content,
     }))
 
     try {
-      const data = await api.post<AiChatResponse>('/api/v1/ai/chat', { message: text, history })
-      const assistantMsg: ChatMessage = {
-        role: 'assistant',
-        content: data.answer || 'Here are the results:',
-        intent: data.intent,
-        recommendations: data.recommendations?.length ? data.recommendations : undefined,
-        timestamp: Date.now(),
+      const jwtToken = localStorage.getItem('accessToken')
+      const response = await fetch(`${API_BASE}/api/v1/ai/chat/stream`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {}),
+        },
+        body: JSON.stringify({ message: text, history }),
+        signal: controller.signal,
+      })
+
+      if (!response.ok) {
+        const errText = await response.text().catch(() => 'Chat request failed')
+        throw new Error(errText || `HTTP ${response.status}`)
       }
-      setMessages(prev => [...prev, assistantMsg])
+
+      const reader = response.body!.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      let accumulatedContent = ''
+      let currentIntent: string | undefined
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        buffer = lines.pop() ?? ''
+
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue
+          const raw = line.slice(6).trim()
+          if (!raw || raw === '[DONE]') continue
+
+          let event: { type: string; token?: string; intent?: string; recommendations?: string[]; message?: string }
+          try { event = JSON.parse(raw) } catch { continue }
+
+          if (event.type === 'intent') {
+            currentIntent = event.intent
+            setMessages(prev => {
+              const copy = [...prev]
+              const last = copy[copy.length - 1]
+              if (last.streaming) copy[copy.length - 1] = { ...last, intent: event.intent }
+              return copy
+            })
+          } else if (event.type === 'token' && event.token) {
+            accumulatedContent += event.token
+            const snapshot = accumulatedContent
+            setMessages(prev => {
+              const copy = [...prev]
+              const last = copy[copy.length - 1]
+              if (last.streaming) copy[copy.length - 1] = { ...last, content: snapshot }
+              return copy
+            })
+          } else if (event.type === 'done') {
+            setMessages(prev => {
+              const copy = [...prev]
+              const last = copy[copy.length - 1]
+              if (last.streaming) {
+                copy[copy.length - 1] = {
+                  ...last,
+                  streaming: false,
+                  intent: currentIntent,
+                  recommendations: event.recommendations?.length ? event.recommendations : undefined,
+                }
+              }
+              return copy
+            })
+          } else if (event.type === 'error') {
+            throw new Error(event.message || 'AI service error')
+          }
+        }
+      }
+
+      // Finalise — ensure streaming flag is cleared even if no done event came
+      setMessages(prev => {
+        const copy = [...prev]
+        const last = copy[copy.length - 1]
+        if (last.streaming) copy[copy.length - 1] = { ...last, streaming: false, intent: currentIntent }
+        return copy
+      })
+
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Request failed. Please try again.')
-      setMessages(prev => prev.slice(0, -1))
+      if ((err as Error).name === 'AbortError') {
+        // User cancelled — remove the placeholder
+        setMessages(prev => prev.filter(m => !m.streaming))
+        return
+      }
+      const msg = err instanceof Error ? err.message : 'Request failed. Please try again.'
+      setError(msg)
+      // Replace streaming placeholder with error state
+      setMessages(prev => {
+        const copy = [...prev]
+        const last = copy[copy.length - 1]
+        if (last.streaming) {
+          copy[copy.length - 1] = {
+            ...last,
+            streaming: false,
+            content: last.content || '⚠️ Could not get a response. Please try again.',
+          }
+        }
+        return copy
+      })
     } finally {
       setLoading(false)
     }
@@ -274,6 +341,7 @@ export default function AiAdvisor() {
     e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'
   }
 
+  const userCount = messages.filter(m => m.role === 'user').length
   const showQuickPrompts = messages.length <= 1
 
   return (
@@ -285,9 +353,7 @@ export default function AiAdvisor() {
         <aside className="hidden lg:flex flex-col w-60 bg-white dark:bg-[#111A2E] border-r border-[#E2E8F0] dark:border-[#22304A] p-4 shrink-0">
           <div className="mb-4">
             <div className="flex items-center gap-2.5 mb-1">
-              <div className="w-9 h-9 bg-gradient-to-br from-[#6D28D9] to-[#1D4ED8] rounded-xl flex items-center justify-center text-white font-bold text-sm">
-                AI
-              </div>
+              <div className="w-9 h-9 bg-gradient-to-br from-[#6D28D9] to-[#1D4ED8] rounded-xl flex items-center justify-center text-white font-bold text-sm">AI</div>
               <div>
                 <p className="font-semibold text-sm text-[#0F172A] dark:text-[#E5EAF3]">CivicAI</p>
                 <div className="flex items-center gap-1">
@@ -337,7 +403,7 @@ export default function AiAdvisor() {
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 bg-gradient-to-br from-[#6D28D9] to-[#1D4ED8] rounded-lg flex items-center justify-center text-white text-xs font-bold">AI</div>
               <span className="text-sm font-semibold text-[#0F172A] dark:text-[#E5EAF3]">Government Schemes Assistant</span>
-              <span className="text-xs text-[#475569] hidden sm:inline">· {messages.filter(m => m.role === 'user').length} messages</span>
+              <span className="text-xs text-[#475569] hidden sm:inline">· {userCount} messages</span>
             </div>
             <div className="flex items-center gap-2">
               <button onClick={newChat}
@@ -345,7 +411,8 @@ export default function AiAdvisor() {
                 New chat
               </button>
               <span className="text-xs text-[#475569] hidden sm:flex items-center gap-1">
-                <span className="w-1.5 h-1.5 bg-[#15803D] rounded-full"></span> Gemini AI
+                <span className="w-1.5 h-1.5 bg-[#15803D] rounded-full"></span>
+                {loading ? <span className="animate-pulse text-[#6D28D9]">Streaming…</span> : 'Gemini AI'}
               </span>
             </div>
           </div>
@@ -366,19 +433,6 @@ export default function AiAdvisor() {
             )}
 
             {messages.map((msg, i) => <MessageBubble key={i} msg={msg} />)}
-
-            {loading && (
-              <div className="flex gap-2.5 mb-5">
-                <div className="w-8 h-8 bg-[#6D28D9] rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">AI</div>
-                <div className="bg-white border border-[#E2E8F0] rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm">
-                  <div className="flex gap-1 items-center">
-                    <div className="w-2 h-2 bg-[#6D28D9] rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <div className="w-2 h-2 bg-[#6D28D9] rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                    <div className="w-2 h-2 bg-[#6D28D9] rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
-                  </div>
-                </div>
-              </div>
-            )}
 
             {error && (
               <div className="bg-[#FEE2E2] border border-[#FCA5A5] rounded-xl p-3 mb-3 text-sm text-[#B91C1C]">
@@ -404,14 +458,16 @@ export default function AiAdvisor() {
               </div>
               <button type="submit" disabled={loading || !input.trim()}
                 className="w-10 h-10 bg-[#6D28D9] text-white rounded-xl hover:bg-violet-800 disabled:opacity-40 transition-colors flex items-center justify-center shrink-0">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <path d="M22 2L11 13M22 2L15 22L11 13L2 9L22 2Z" />
-                </svg>
+                {loading ? (
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <path d="M22 2L11 13M22 2L15 22L11 13L2 9L22 2Z" />
+                  </svg>
+                )}
               </button>
             </form>
-            <p className="text-xs text-[#475569] text-center mt-1.5">
-              Press Enter to send · Shift+Enter for new line
-            </p>
+            <p className="text-xs text-[#475569] text-center mt-1.5">Press Enter to send · Shift+Enter for new line</p>
             <p className="text-xs text-[#94A3B8] text-center mt-1">
               CivicAI can make mistakes. Please verify important information from official government portals.
             </p>

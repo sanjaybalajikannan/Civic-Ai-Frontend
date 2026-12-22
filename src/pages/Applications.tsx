@@ -25,13 +25,15 @@ export default function Applications() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<Filter>('ALL')
+  const [currentPage, setCurrentPage] = useState(0)
 
   useEffect(() => {
-    applicationsApi.list()
+    setLoading(true)
+    applicationsApi.list(currentPage)
       .then(setPage)
       .catch(e => setError(e.message))
       .finally(() => setLoading(false))
-  }, [])
+  }, [currentPage])
 
   const apps = page?.content ?? []
   const total = apps.length
@@ -187,6 +189,26 @@ export default function Applications() {
         {!loading && filtered.length === 0 && total > 0 && (
           <div className="text-center py-8 text-[#475569] text-sm">
             No {filter.toLowerCase()} applications.
+          </div>
+        )}
+
+        {page && page.totalPages > 1 && (
+          <div className="flex items-center justify-center gap-3 mt-8">
+            <button
+              onClick={() => setCurrentPage(p => Math.max(0, p - 1))}
+              disabled={currentPage === 0 || loading}
+              className="px-4 py-2 rounded-lg border border-[#E2E8F0] bg-white dark:bg-[#111A2E] text-sm font-medium text-[#475569] hover:border-[#1D4ED8] hover:text-[#1D4ED8] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              ← Prev
+            </button>
+            <span className="text-sm text-[#475569]">
+              Page {currentPage + 1} of {page.totalPages}
+            </span>
+            <button
+              onClick={() => setCurrentPage(p => Math.min(page.totalPages - 1, p + 1))}
+              disabled={currentPage >= page.totalPages - 1 || loading}
+              className="px-4 py-2 rounded-lg border border-[#E2E8F0] bg-white dark:bg-[#111A2E] text-sm font-medium text-[#475569] hover:border-[#1D4ED8] hover:text-[#1D4ED8] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              Next →
+            </button>
           </div>
         )}
       </div>
