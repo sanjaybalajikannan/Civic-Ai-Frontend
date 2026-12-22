@@ -4,7 +4,17 @@ export interface AuthResponse {
   accessToken: string
   refreshToken: string
   tokenType: string
+  sessionId: string
   user: { id: string; email: string; roles: string[] }
+}
+
+export interface SessionDto {
+  id: string
+  deviceName: string
+  ipAddress: string
+  createdAt: string
+  lastUsedAt: string
+  current: boolean
 }
 
 export const authApi = {
@@ -20,4 +30,11 @@ export const authApi = {
   logout: () => api.post<void>('/api/v1/auth/logout', {}),
 
   me: () => api.get<{ id: string; email: string; roles: string[] }>('/api/v1/auth/me'),
+
+  listSessions: () => api.get<SessionDto[]>('/api/v1/auth/sessions'),
+
+  revokeSession: (sessionId: string) =>
+    api.delete<void>(`/api/v1/auth/sessions/${sessionId}`),
+
+  revokeAllSessions: () => api.delete<void>('/api/v1/auth/sessions'),
 }

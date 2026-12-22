@@ -19,6 +19,7 @@ export default function Login() {
       const data = await api.post<AuthResponse>('/api/v1/auth/login', { email, password })
       localStorage.setItem('accessToken', data.accessToken)
       localStorage.setItem('refreshToken', data.refreshToken)
+      if (data.sessionId) localStorage.setItem('sessionId', data.sessionId)
       navigate('/dashboard')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Login failed')

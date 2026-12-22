@@ -47,6 +47,7 @@ export default function Register() {
       const data = await api.post<AuthResponse>('/api/v1/auth/register', payload)
       localStorage.setItem('accessToken', data.accessToken)
       localStorage.setItem('refreshToken', data.refreshToken)
+      if (data.sessionId) localStorage.setItem('sessionId', data.sessionId)
       navigate('/onboarding')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Registration failed')

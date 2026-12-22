@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Navbar from '../components/Navbar'
+import { loadChatHistory } from '../api/ai'
 
 interface ChatMessage {
   role: 'user' | 'assistant'
@@ -153,18 +154,48 @@ export default function AiAdvisor() {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const abortRef = useRef<AbortController | null>(null)
 
-  // Restore from localStorage
+  // Restore history: try API first (server-side), fall back to localStorage for offline use
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY)
-      if (stored) {
-        const parsed = JSON.parse(stored) as { messages: ChatMessage[] }
-        if (parsed.messages && parsed.messages.length > 1) {
-          setMessages(parsed.messages)
-          setRestored(true)
+    const token = localStorage.getItem('accessToken')
+    if (token) {
+      loadChatHistory(40)
+        .then(turns => {
+          if (turns.length > 0) {
+            const restored: ChatMessage[] = turns.map(t => ({
+              role: t.role,
+              content: t.content,
+              intent: t.intent ?? undefined,
+              timestamp: new Date(t.createdAt).getTime(),
+            }))
+            setMessages([{ ...GREETING, timestamp: Date.now() }, ...restored])
+            setRestored(true)
+          }
+        })
+        .catch(() => {
+          // Fall back to localStorage if API fails
+          try {
+            const stored = localStorage.getItem(STORAGE_KEY)
+            if (stored) {
+              const parsed = JSON.parse(stored) as { messages: ChatMessage[] }
+              if (parsed.messages && parsed.messages.length > 1) {
+                setMessages(parsed.messages)
+                setRestored(true)
+              }
+            }
+          } catch {}
+        })
+    } else {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY)
+        if (stored) {
+          const parsed = JSON.parse(stored) as { messages: ChatMessage[] }
+          if (parsed.messages && parsed.messages.length > 1) {
+            setMessages(parsed.messages)
+            setRestored(true)
+          }
         }
-      }
-    } catch {}
+      } catch {}
+    }
   }, [])
 
   // Persist to localStorage (but skip messages that are still streaming)
@@ -214,8 +245,9 @@ export default function AiAdvisor() {
     }
     setMessages(prev => [...prev, placeholderMsg])
 
-    // History: last 10 messages (5 exchanges), excluding the placeholder
-    const history = updatedMessages.slice(1).slice(-10).map(m => ({
+    // History: last 10 completed messages, excluding current user message and placeholder.
+    // Use pre-update `messages` so the current question isn't sent twice (once in history, once as message).
+    const history = messages.slice(1).slice(-10).map(m => ({
       role: m.role,
       content: m.content,
     }))

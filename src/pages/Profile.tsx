@@ -1,5 +1,6 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { api, ApiError } from '../api/client'
+import { authApi, type SessionDto } from '../api/auth'
 import Navbar from '../components/Navbar'
 
 interface UserProfile {
@@ -51,6 +52,11 @@ export default function Profile() {
   const [pwMsg, setPwMsg] = useState('')
   const [pwError, setPwError] = useState('')
 
+  const [sessions, setSessions] = useState<SessionDto[]>([])
+  const [sessionsLoading, setSessionsLoading] = useState(false)
+  const [sessionsError, setSessionsError] = useState('')
+  const [revokingId, setRevokingId] = useState<string | null>(null)
+
   useEffect(() => {
     api.get<UserProfile>('/api/v1/auth/me').then(data => {
       setProfile(data)
@@ -63,7 +69,40 @@ export default function Profile() {
         occupation: data.occupation ?? '',
       })
     }).catch(() => {}).finally(() => setLoading(false))
+
+    loadSessions()
   }, [])
+
+  function loadSessions() {
+    setSessionsLoading(true)
+    setSessionsError('')
+    authApi.listSessions()
+      .then(setSessions)
+      .catch(() => setSessionsError('Could not load sessions'))
+      .finally(() => setSessionsLoading(false))
+  }
+
+  async function revokeSession(id: string) {
+    setRevokingId(id)
+    try {
+      await authApi.revokeSession(id)
+      setSessions(s => s.filter(s => s.id !== id))
+    } catch {
+      setSessionsError('Failed to revoke session')
+    } finally {
+      setRevokingId(null)
+    }
+  }
+
+  async function revokeAll() {
+    if (!confirm('Sign out of all other devices?')) return
+    try {
+      await authApi.revokeAllSessions()
+      loadSessions()
+    } catch {
+      setSessionsError('Failed to sign out all sessions')
+    }
+  }
 
   function setF(field: string) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -246,6 +285,66 @@ export default function Profile() {
                 <p className="text-sm font-medium text-[#0F172A] dark:text-[#E5EAF3] break-all">{item.value}</p>
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Active Sessions */}
+        <div className="bg-white dark:bg-[#111A2E] rounded-2xl border border-[#E2E8F0] dark:border-[#22304A] shadow-sm">
+          <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-[#22304A] flex items-center justify-between">
+            <div>
+              <h2 className="font-semibold text-[#0F172A] dark:text-[#E5EAF3]">Active Sessions</h2>
+              <p className="text-xs text-[#475569] mt-0.5">Devices currently signed in to your account</p>
+            </div>
+            {sessions.length > 1 && (
+              <button onClick={revokeAll}
+                className="text-xs text-[#B91C1C] hover:underline font-medium">
+                Sign out all other devices
+              </button>
+            )}
+          </div>
+          <div className="p-6">
+            {sessionsError && (
+              <div className="bg-[#FEE2E2] border border-[#FCA5A5] text-[#B91C1C] text-sm rounded-xl px-4 py-3 mb-4">{sessionsError}</div>
+            )}
+            {sessionsLoading ? (
+              <p className="text-sm text-[#475569]">Loading sessions…</p>
+            ) : sessions.length === 0 ? (
+              <p className="text-sm text-[#475569]">No active sessions found.</p>
+            ) : (
+              <ul className="space-y-3">
+                {sessions.map(s => (
+                  <li key={s.id} className="flex items-start justify-between gap-4 p-3 rounded-xl border border-[#E2E8F0] dark:border-[#22304A]">
+                    <div className="flex gap-3 items-start min-w-0">
+                      <div className="mt-0.5 text-[#1D4ED8] shrink-0">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                          <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+                        </svg>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-medium text-[#0F172A] dark:text-[#E5EAF3]">{s.deviceName || 'Unknown Device'}</span>
+                          {s.current && (
+                            <span className="text-xs bg-[#DCFCE7] text-[#15803D] px-2 py-0.5 rounded-full font-medium">This device</span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#475569] mt-0.5">{s.ipAddress || 'Unknown IP'}</p>
+                        <p className="text-xs text-[#64748B] mt-0.5">
+                          Last active {new Date(s.lastUsedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                        </p>
+                      </div>
+                    </div>
+                    {!s.current && (
+                      <button
+                        onClick={() => revokeSession(s.id)}
+                        disabled={revokingId === s.id}
+                        className="text-xs text-[#B91C1C] hover:underline shrink-0 disabled:opacity-50 font-medium">
+                        {revokingId === s.id ? 'Revoking…' : 'Revoke'}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
 
