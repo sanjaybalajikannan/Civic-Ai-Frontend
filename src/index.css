@@ -20,13 +20,15 @@
     @apply bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent;
   }
   .glass {
-    @apply bg-white/80 backdrop-blur-md border border-white/60 shadow-card;
+    @apply bg-white/80 backdrop-blur-md border border-white/60;
+    box-shadow: 0 4px 24px -4px rgba(0,0,0,0.08);
   }
   .dark .glass {
     @apply bg-zinc-900/80 border-white/10;
   }
   .btn-primary {
-    @apply bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold rounded-xl px-5 py-2.5 shadow-brand transition-all duration-200 active:scale-95;
+    @apply bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold rounded-xl px-5 py-2.5 transition-all duration-200 active:scale-95;
+    box-shadow: 0 10px 40px -10px rgba(79,70,229,0.4);
   }
   .dot-grid {
     background-image: radial-gradient(circle, rgba(255,255,255,0.15) 1px, transparent 1px);
