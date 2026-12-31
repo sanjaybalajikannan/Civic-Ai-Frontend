@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
-import Navbar from '../components/Navbar'
+
 
 interface UserRecord {
   id: string
@@ -103,8 +103,8 @@ export default function UserManagement() {
   } : null
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1220]">
-      <Navbar />
+    <div className="min-h-full bg-[#F8FAFC] dark:bg-[#0B1220]">
+
 
       <div className="bg-gradient-to-r from-[#1E3A8A] to-[#1D4ED8] text-white">
         <div className="max-w-6xl mx-auto px-4 py-5">

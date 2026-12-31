@@ -19,6 +19,7 @@ export interface GovernmentJob {
   officialUrl: string
   applyUrl?: string
   jobType: string
+  itemType?: string
   fetchedAt?: string
 }
 

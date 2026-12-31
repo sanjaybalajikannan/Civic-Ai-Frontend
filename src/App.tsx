@@ -1,8 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-
-// Apply saved dark mode theme on initial load
-const saved = localStorage.getItem('theme')
-if (saved === 'dark') document.documentElement.classList.add('dark')
+import AppShell from './components/AppShell'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
@@ -21,7 +18,7 @@ import Profile from './pages/Profile'
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const token = localStorage.getItem('accessToken')
-  return token ? <>{children}</> : <Navigate to="/login" replace />
+  return token ? <AppShell>{children}</AppShell> : <Navigate to="/login" replace />
 }
 
 export default function App() {

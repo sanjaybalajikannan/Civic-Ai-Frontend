@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { jobsApi, type GovernmentJob, type JobPage } from '../api/jobs'
-import Navbar from '../components/Navbar'
 import SchemeStatusBadge from '../components/SchemeStatusBadge'
 
 const CATEGORIES = [
@@ -38,14 +37,6 @@ function isClosed(closeDate?: string) {
   return new Date(closeDate).getTime() < Date.now()
 }
 
-function sortWithClosedLast(jobs: GovernmentJob[]): GovernmentJob[] {
-  return [...jobs].sort((a, b) => {
-    const aClosed = isClosed(a.applicationCloseDate)
-    const bClosed = isClosed(b.applicationCloseDate)
-    if (aClosed !== bClosed) return aClosed ? 1 : -1
-    return 0
-  })
-}
 
 function getInitials(name: string) {
   return name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
@@ -83,221 +74,235 @@ export default function Jobs() {
     }, 400)
   }
 
-  const jobs = data ? sortWithClosedLast(data.content) : []
+  const jobs = data ? data.content : []
 
   return (
-    <div className="min-h-screen bg-[#F5F3FF] dark:bg-zinc-950">
-      <Navbar />
+    <div className="min-h-full bg-zinc-950">
 
-      {/* Header */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-indigo-950 via-violet-900 to-indigo-900 text-white py-10 px-4">
-        <div className="dot-grid absolute inset-0 opacity-30" />
-        <div className="absolute top-0 right-0 w-72 h-72 bg-indigo-500/10 rounded-full blur-3xl" />
-        <div className="max-w-5xl mx-auto relative">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="flex items-center gap-2 mb-3">
-                <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
-                <span className="text-xs text-indigo-200">Updated by AI every 5 minutes</span>
-              </div>
-              <h1 className="text-2xl font-bold mb-1">Government Jobs &amp; Exams</h1>
-              <p className="text-indigo-200 text-sm">Central &amp; State government notifications — UPSC, SSC, RRB, IBPS and more</p>
-            </div>
-            {data && (
-              <div className="hidden md:block text-right">
-                <div className="bg-white/10 border border-white/15 rounded-2xl px-4 py-3 backdrop-blur-sm text-center">
-                  <div className="text-2xl font-bold">{data.totalElements}</div>
-                  <div className="text-xs text-indigo-300">Active Listings</div>
-                </div>
-                {lastUpdated && (
-                  <p className="text-xs text-indigo-400 mt-2">
-                    Refreshed: {lastUpdated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
+      {/* Hero */}
+      <div className="relative overflow-hidden px-6 pt-10 pb-8">
+        <div className="absolute -top-10 left-1/3 w-80 h-80 bg-sky-600/8 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-20 right-1/4 w-56 h-56 bg-indigo-600/8 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative">
+          <p className="text-xs uppercase tracking-[0.2em] text-indigo-400 font-semibold mb-2">Jobs &amp; Exams</p>
+          <h1 className="text-4xl md:text-5xl font-black tracking-tight bg-gradient-to-b from-white to-zinc-400 bg-clip-text text-transparent">
+            Government Opportunities
+          </h1>
+          <p className="text-zinc-500 text-base mt-2">
+            Find central and state government jobs &amp; competitive exams
+            {data && <span className="ml-2 text-zinc-600">— {data.totalElements.toLocaleString('en-IN')} listings</span>}
+          </p>
+          {lastUpdated && (
+            <p className="text-xs text-zinc-600 mt-1 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse inline-block" />
+              Refreshed {lastUpdated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+            </p>
+          )}
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 py-5">
-        {/* Type filter */}
-        <div className="flex gap-2 mb-4">
+      {/* Filters + Search */}
+      <div className="px-6 mb-6 space-y-3">
+        {/* Search */}
+        <div className="relative">
+          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+            </svg>
+          </div>
+          <input
+            type="text"
+            placeholder="Search by title, organization, state…"
+            value={inputValue}
+            onChange={e => handleSearch(e.target.value)}
+            className="bg-zinc-900 border border-zinc-800 focus:border-indigo-500 text-white placeholder-zinc-600 rounded-xl pl-10 pr-4 py-3 text-sm outline-none transition-all w-full"
+          />
+        </div>
+
+        {/* Item type filter */}
+        <div className="flex gap-2">
           {ITEM_TYPES.map(t => (
             <button key={t.value} onClick={() => { setItemType(t.value); changeFilter() }}
-              className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
-                itemType === t.value
-                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-brand'
-                  : 'bg-white/80 dark:bg-zinc-900/80 backdrop-blur-sm border border-indigo-100 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:border-indigo-400'
-              }`}>
+              className={itemType === t.value
+                ? 'px-4 py-2 rounded-xl text-sm font-medium bg-indigo-500/15 border border-indigo-500/40 text-indigo-300 cursor-pointer'
+                : 'px-4 py-2 rounded-xl text-sm font-medium bg-zinc-900 border border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200 transition-all cursor-pointer'
+              }>
               {t.label}
             </button>
           ))}
         </div>
 
         {/* Category filter */}
-        <div className="flex gap-2 overflow-x-auto pb-2 mb-4">
+        <div className="flex gap-2 overflow-x-auto pb-1">
           {CATEGORIES.map(c => (
             <button key={c.value} onClick={() => { setCategory(c.value); changeFilter() }}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-200 ${
+              className={`flex items-center gap-1.5 whitespace-nowrap ${
                 category === c.value
-                  ? `bg-gradient-to-r ${c.color} text-white shadow-sm`
-                  : 'bg-white/80 dark:bg-zinc-900/80 backdrop-blur-sm border border-indigo-100 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:border-indigo-400'
+                  ? 'px-4 py-2 rounded-xl text-sm font-medium bg-indigo-500/15 border border-indigo-500/40 text-indigo-300 cursor-pointer'
+                  : 'px-4 py-2 rounded-xl text-sm font-medium bg-zinc-900 border border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200 transition-all cursor-pointer'
               }`}>
-              {CAT_ICON[c.value] ?? <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="7" width="20" height="14" rx="2"/></svg>}
+              {CAT_ICON[c.value] ?? (
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="2" y="7" width="20" height="14" rx="2"/>
+                </svg>
+              )}
               {c.label}
             </button>
           ))}
         </div>
+      </div>
 
-        {/* Search */}
-        <div className="relative mb-6">
-          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-          </div>
-          <input type="text" placeholder="Search by title, organization, state…"
-            value={inputValue} onChange={e => handleSearch(e.target.value)}
-            className="w-full bg-white/80 dark:bg-zinc-900/80 backdrop-blur-sm border border-indigo-100 dark:border-zinc-700 rounded-2xl pl-10 pr-4 py-3 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent shadow-sm transition-all" />
+      {/* Loading skeletons */}
+      {loading && (
+        <div className="px-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-8">
+          {[1,2,3,4,5,6].map(i => (
+            <div key={i} className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-5 animate-pulse">
+              <div className="flex items-start justify-between mb-4">
+                <div className="w-10 h-10 rounded-xl bg-zinc-800" />
+                <div className="w-16 h-5 rounded-lg bg-zinc-800" />
+              </div>
+              <div className="h-4 bg-zinc-800 rounded mb-2 w-3/4" />
+              <div className="h-3 bg-zinc-800 rounded mb-1 w-1/2" />
+              <div className="h-3 bg-zinc-800 rounded mb-4 w-2/3" />
+              <div className="border-t border-zinc-800 pt-3 flex justify-between">
+                <div className="h-3 bg-zinc-800 rounded w-1/3" />
+                <div className="h-3 bg-zinc-800 rounded w-6" />
+              </div>
+            </div>
+          ))}
         </div>
+      )}
 
-        {loading && (
-          <div className="space-y-3">
-            {[1,2,3,4].map(i => (
-              <div key={i} className="bg-white/60 dark:bg-zinc-900/60 rounded-2xl h-28 animate-pulse border border-indigo-50 dark:border-zinc-800" />
-            ))}
-          </div>
-        )}
-
-        {error && (
-          <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 text-amber-700 dark:text-amber-400 text-sm flex items-center gap-2">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      {/* Error */}
+      {error && !loading && (
+        <div className="px-6 mb-6">
+          <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 text-amber-400 text-sm flex items-center gap-2">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
             {error}. The AI job feed refreshes every 5 minutes — try again shortly.
           </div>
-        )}
+        </div>
+      )}
 
-        <div className="space-y-3">
+      {/* Jobs grid */}
+      {!loading && jobs.length > 0 && (
+        <div className="px-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-8">
           {jobs.map(job => {
             const closed = isClosed(job.applicationCloseDate)
             const daysLeft = job.applicationCloseDate
               ? Math.ceil((new Date(job.applicationCloseDate).getTime() - Date.now()) / 86400000)
               : null
-            const catConfig = CATEGORIES.find(c => c.value === job.category)
+            const isExam = job.itemType === 'EXAM' || job.jobType === 'EXAM'
 
             return (
               <Link key={job.jobCode} to={`/jobs/${job.jobCode}`}
-                className={`group flex gap-4 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md rounded-2xl border p-5 transition-all duration-300 ${
-                  closed
-                    ? 'border-zinc-200 dark:border-zinc-800 opacity-60'
-                    : 'border-white/60 dark:border-white/10 hover:border-indigo-200 dark:hover:border-indigo-800/50 hover:shadow-card hover:-translate-y-0.5'
-                }`}>
-                {/* Org avatar */}
-                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${catConfig?.color ?? 'from-indigo-500 to-violet-500'} flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm`}>
-                  {getInitials(job.organization || 'GO')}
+                className={`group bg-zinc-900/60 backdrop-blur-xl border border-zinc-800 rounded-2xl p-5 hover:border-indigo-500/30 hover:bg-zinc-900/80 transition-all duration-200 block ${closed ? 'opacity-60' : ''}`}>
+
+                {/* Top */}
+                <div className="flex items-start justify-between mb-4">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${
+                    isExam
+                      ? 'bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-amber-500/20 text-amber-400'
+                      : 'bg-gradient-to-br from-sky-500/20 to-indigo-500/20 border border-sky-500/20 text-sky-400'
+                  }`}>
+                    {isExam
+                      ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                      : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
+                    }
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 justify-end">
+                    {job.category && (
+                      <span className={`text-xs px-2.5 py-1 rounded-lg font-medium ${
+                        job.category === 'CENTRAL'
+                          ? 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/20'
+                          : 'bg-violet-500/15 text-violet-400 border border-violet-500/20'
+                      }`}>
+                        {job.category}
+                      </span>
+                    )}
+                    {isExam
+                      ? <span className="text-xs px-2.5 py-1 rounded-lg font-medium bg-amber-500/15 text-amber-400 border border-amber-500/20">Exam</span>
+                      : <span className="text-xs px-2.5 py-1 rounded-lg font-medium bg-sky-500/15 text-sky-400 border border-sky-500/20">Job</span>
+                    }
+                  </div>
                 </div>
 
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                        <h2 className="font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-gradient transition-colors text-sm leading-tight">
-                          {job.jobTitle}
-                        </h2>
-                        {job.jobType && (
-                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${JOB_TYPE_STYLE[job.jobType] ?? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500'}`}>
-                            {job.jobType}
-                          </span>
-                        )}
-                        {closed && (
-                          <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-500">
-                            Closed
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-indigo-600 dark:text-indigo-400 font-medium">{job.organization}</p>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{job.department}{job.state ? ` · ${job.state}` : ''}</p>
-                      {job.qualifications?.length > 0 && (
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 flex items-center gap-1 line-clamp-1">
-                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/></svg>
-                          {job.qualifications[0]}
-                        </p>
-                      )}
-                      <div className="flex flex-wrap gap-3 mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                        {job.vacancies != null && (
-                          <span className="flex items-center gap-1">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-                            {job.vacancies.toLocaleString('en-IN')} vacancies
-                          </span>
-                        )}
-                        {job.salary && (
-                          <span className="flex items-center gap-1">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
-                            {job.salary}
-                          </span>
-                        )}
-                        {job.minAge != null && job.maxAge != null && (
-                          <span className="flex items-center gap-1">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                            Age {job.minAge}–{job.maxAge} yrs
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                {/* Content */}
+                <h3 className="font-bold text-white text-sm mb-1 group-hover:text-sky-300 transition-colors line-clamp-2">
+                  {job.jobTitle}
+                </h3>
+                <p className="text-xs text-indigo-400 font-medium mb-0.5">{job.organization}</p>
+                {job.department && <p className="text-xs text-zinc-600 mb-1">{job.department}{job.state ? ` · ${job.state}` : ''}</p>}
 
-                    <div className="flex flex-col items-end gap-2 shrink-0">
-                      <SchemeStatusBadge
-                        applicationOpenDate={job.applicationOpenDate}
-                        applicationCloseDate={job.applicationCloseDate}
-                      />
-                      {!closed && daysLeft !== null && daysLeft >= 0 && daysLeft <= 7 && (
-                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                          daysLeft === 0 ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white' : 'bg-red-100 dark:bg-red-950/50 text-red-600 dark:text-red-400'
-                        }`}>
-                          {daysLeft === 0 ? 'Today!' : `${daysLeft}d left`}
-                        </span>
-                      )}
-                      {!closed && job.applicationCloseDate && (daysLeft === null || daysLeft > 7) && (
-                        <span className="text-xs text-zinc-400">
-                          {new Date(job.applicationCloseDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                        </span>
-                      )}
-                    </div>
+                {/* Footer */}
+                <div className="flex items-center justify-between pt-3 mt-3 border-t border-zinc-800/80">
+                  <div className="flex items-center gap-3 text-xs text-zinc-500">
+                    {job.vacancies != null && (
+                      <span className="flex items-center gap-1">
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                        {job.vacancies.toLocaleString('en-IN')}
+                      </span>
+                    )}
+                    {closed
+                      ? <span className="text-zinc-600">Closed</span>
+                      : daysLeft !== null && daysLeft >= 0 && daysLeft <= 7
+                        ? <span className="text-rose-400 font-medium">{daysLeft === 0 ? 'Today!' : `${daysLeft}d left`}</span>
+                        : job.applicationCloseDate
+                          ? <span>{new Date(job.applicationCloseDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
+                          : null
+                    }
                   </div>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                    className="text-zinc-600 group-hover:text-sky-400 transition-colors shrink-0">
+                    <path d="M9 18l6-6-6-6"/>
+                  </svg>
                 </div>
               </Link>
             )
           })}
         </div>
+      )}
 
-        {data && data.totalElements === 0 && !loading && (
-          <div className="text-center py-16">
-            <div className="w-16 h-16 rounded-2xl bg-indigo-100 dark:bg-indigo-950/50 flex items-center justify-center mx-auto mb-4">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="1.5"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
-            </div>
-            <h3 className="font-semibold text-zinc-700 dark:text-zinc-300 mb-1">No jobs found</h3>
-            <p className="text-zinc-500 dark:text-zinc-400 text-sm">The AI feed refreshes every 5 minutes. Check back soon.</p>
+      {/* Empty state */}
+      {!loading && data && data.totalElements === 0 && (
+        <div className="px-6 text-center py-20">
+          <div className="w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mx-auto mb-4">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-zinc-600">
+              <rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/>
+            </svg>
           </div>
-        )}
+          <h3 className="font-bold text-white mb-1">No jobs found</h3>
+          <p className="text-zinc-500 text-sm mb-4">The AI feed refreshes every 5 minutes. Check back soon.</p>
+          <button onClick={() => { setCategory(''); setItemType(''); setQ(''); setInputValue('') }}
+            className="text-sm text-indigo-400 hover:text-indigo-300 transition-colors">
+            Clear all filters
+          </button>
+        </div>
+      )}
 
-        {data && data.totalPages > 1 && (
-          <div className="flex items-center justify-center gap-3 mt-8">
-            <button onClick={() => setCurrentPage(p => Math.max(0, p - 1))}
-              disabled={currentPage === 0 || loading}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-indigo-100 dark:border-zinc-700 bg-white/80 dark:bg-zinc-900/80 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:border-indigo-400 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 18l-6-6 6-6"/></svg>
-              Prev
-            </button>
-            <span className="text-xs text-zinc-500 dark:text-zinc-400 bg-white/80 dark:bg-zinc-900/80 border border-indigo-100 dark:border-zinc-700 rounded-xl px-4 py-2">
-              {currentPage + 1} / {data.totalPages}
-            </span>
-            <button onClick={() => setCurrentPage(p => Math.min(data.totalPages - 1, p + 1))}
-              disabled={currentPage >= data.totalPages - 1 || loading}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-indigo-100 dark:border-zinc-700 bg-white/80 dark:bg-zinc-900/80 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:border-indigo-400 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
-              Next
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 18l6-6-6-6"/></svg>
-            </button>
-          </div>
-        )}
-      </div>
+      {/* Pagination */}
+      {data && data.totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3 px-6 pb-10">
+          <button
+            onClick={() => setCurrentPage(p => Math.max(0, p - 1))}
+            disabled={currentPage === 0 || loading}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-zinc-800 bg-zinc-900 text-xs font-medium text-zinc-400 hover:border-zinc-700 hover:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+            Prev
+          </button>
+          <span className="text-xs text-zinc-500 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2">
+            {currentPage + 1} / {data.totalPages}
+          </span>
+          <button
+            onClick={() => setCurrentPage(p => Math.min(data.totalPages - 1, p + 1))}
+            disabled={currentPage >= data.totalPages - 1 || loading}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-zinc-800 bg-zinc-900 text-xs font-medium text-zinc-400 hover:border-zinc-700 hover:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
+            Next
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+      )}
     </div>
   )
 }

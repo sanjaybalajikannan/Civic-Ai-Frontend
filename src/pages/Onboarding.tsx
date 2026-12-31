@@ -1,7 +1,7 @@
 import { useState, FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
-import Navbar from '../components/Navbar'
+
 
 interface ProfileForm {
   age: string
@@ -77,8 +77,8 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F6FB]">
-      <Navbar />
+    <div className="min-h-full bg-[#F4F6FB]">
+
 
       <div className="max-w-2xl mx-auto px-4 py-10">
         <div className="mb-6">
