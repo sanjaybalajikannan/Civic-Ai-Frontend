@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import { loadChatHistory } from '../api/ai'
+import { ensureValidToken, BASE_URL } from '../api/client'
 
 interface ChatMessage {
   role: 'user' | 'assistant'
@@ -37,7 +38,6 @@ const INTENT_LABELS: Record<string, string> = {
   GREETING: '👋',
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
 function formatTime(ts: number) {
   return new Date(ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
@@ -253,8 +253,8 @@ export default function AiAdvisor() {
     }))
 
     try {
-      const jwtToken = localStorage.getItem('accessToken')
-      const response = await fetch(`${API_BASE}/api/v1/ai/chat/stream`, {
+      const jwtToken = await ensureValidToken()
+      const response = await fetch(`${BASE_URL}/api/v1/ai/chat/stream`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
