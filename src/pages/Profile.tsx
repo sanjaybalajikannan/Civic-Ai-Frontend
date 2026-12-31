@@ -1,6 +1,8 @@
 import { useState, useEffect, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import { authApi, type SessionDto } from '../api/auth'
+import { applicationsApi } from '../api/applications'
 import Navbar from '../components/Navbar'
 
 interface UserProfile {
@@ -39,23 +41,25 @@ function getInitials(name: string | null, email: string): string {
 }
 
 export default function Profile() {
-  const [profile, setProfile] = useState<UserProfile | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [profile,  setProfile]  = useState<UserProfile | null>(null)
+  const [loading,  setLoading]  = useState(true)
   const [form, setForm] = useState({ fullName: '', phone: '', state: '', category: '', annualIncome: '', occupation: '' })
-  const [saving, setSaving] = useState(false)
-  const [saveMsg, setSaveMsg] = useState('')
-  const [saveError, setSaveError] = useState('')
+  const [saving,   setSaving]   = useState(false)
+  const [saveMsg,  setSaveMsg]  = useState('')
+  const [saveError,setSaveError]= useState('')
 
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' })
   const [showPw, setShowPw] = useState({ current: false, new: false, confirm: false })
   const [pwSaving, setPwSaving] = useState(false)
-  const [pwMsg, setPwMsg] = useState('')
-  const [pwError, setPwError] = useState('')
+  const [pwMsg,    setPwMsg]    = useState('')
+  const [pwError,  setPwError]  = useState('')
 
-  const [sessions, setSessions] = useState<SessionDto[]>([])
-  const [sessionsLoading, setSessionsLoading] = useState(false)
-  const [sessionsError, setSessionsError] = useState('')
-  const [revokingId, setRevokingId] = useState<string | null>(null)
+  const [sessions,       setSessions]       = useState<SessionDto[]>([])
+  const [sessionsLoading,setSessionsLoading]= useState(false)
+  const [sessionsError,  setSessionsError]  = useState('')
+  const [revokingId,     setRevokingId]     = useState<string | null>(null)
+
+  const [appStats, setAppStats] = useState<{ total: number; approved: number; pending: number; rejected: number } | null>(null)
 
   useEffect(() => {
     api.get<UserProfile>('/api/v1/auth/me').then(data => {
@@ -70,6 +74,15 @@ export default function Profile() {
       })
     }).catch(() => {}).finally(() => setLoading(false))
     loadSessions()
+    applicationsApi.list(0).then(p => {
+      const apps = p.content
+      setAppStats({
+        total:    p.totalElements,
+        approved: apps.filter(a => a.status === 'APPROVED').length,
+        pending:  apps.filter(a => a.status === 'SUBMITTED' || a.status === 'UNDER_REVIEW' || a.status === 'DRAFT').length,
+        rejected: apps.filter(a => a.status === 'REJECTED').length,
+      })
+    }).catch(() => {})
   }, [])
 
   function loadSessions() {
@@ -174,16 +187,37 @@ export default function Profile() {
     </div>
   )
 
+  // ── Profile completeness ──────────────────────────────────────────────
+  const profileFields = [
+    { label: 'Full Name',  done: !!profile.fullName },
+    { label: 'Phone',      done: !!profile.phone },
+    { label: 'State',      done: !!profile.state },
+    { label: 'Category',   done: !!profile.category },
+    { label: 'Income',     done: profile.annualIncome != null },
+    { label: 'Occupation', done: !!profile.occupation },
+  ]
+  const profilePct = Math.round(profileFields.filter(f => f.done).length / profileFields.length * 100)
+
+  // ── Eligibility hints ────────────────────────────────────────────────
+  const eligibilityHints: { label: string; color: string }[] = [
+    ...(['SC', 'ST'].includes(profile.category ?? '') ? [{ label: 'SC/ST reservation benefits', color: 'from-blue-500 to-cyan-500' }] : []),
+    ...(profile.category === 'OBC' ? [{ label: 'OBC reservation benefits', color: 'from-indigo-500 to-violet-500' }] : []),
+    ...(profile.annualIncome != null && profile.annualIncome < 300000 ? [{ label: 'BPL / low-income schemes', color: 'from-rose-500 to-pink-500' }] : []),
+    ...(profile.occupation === 'Student' ? [{ label: 'Student scholarships', color: 'from-emerald-500 to-teal-500' }] : []),
+    ...(profile.occupation === 'Farmer' ? [{ label: 'Farmer / agriculture programs', color: 'from-green-600 to-emerald-500' }] : []),
+    ...(profile.state ? [{ label: `${profile.state} state schemes`, color: 'from-amber-500 to-orange-500' }] : []),
+  ]
+
   return (
     <div className="min-h-screen bg-[#F5F3FF] dark:bg-zinc-950">
       <Navbar />
 
-      {/* Hero header */}
+      {/* ── Hero header ──────────────────────────────────────────────── */}
       <div className="relative overflow-hidden bg-gradient-to-br from-indigo-950 via-violet-900 to-indigo-900 text-white">
         <div className="dot-grid absolute inset-0 opacity-30" />
         <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl" />
         <div className="max-w-3xl mx-auto px-4 py-8 relative flex items-center gap-5">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-400 to-violet-400 flex items-center justify-center text-xl font-bold shrink-0 shadow-brand">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-400 to-violet-400 flex items-center justify-center text-xl font-bold shrink-0 shadow-lg">
             {getInitials(profile.fullName, profile.email)}
           </div>
           <div>
@@ -204,8 +238,127 @@ export default function Profile() {
 
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-5">
 
-        {/* Profile form */}
-        <div className="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md rounded-2xl border border-white/60 dark:border-white/10 shadow-card">
+        {/* ── Profile Completeness ─────────────────────────────────── */}
+        <div className="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md rounded-2xl border border-white/60 dark:border-white/10 overflow-hidden">
+          <div className="px-6 py-4 border-b border-indigo-100/60 dark:border-zinc-800 flex items-center justify-between">
+            <div>
+              <h2 className="font-semibold text-zinc-900 dark:text-zinc-100 text-sm">Profile Completeness</h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">A complete profile improves AI recommendations</p>
+            </div>
+            <span className={`text-lg font-bold ${profilePct === 100 ? 'text-emerald-600' : profilePct >= 60 ? 'text-amber-500' : 'text-rose-500'}`}>{profilePct}%</span>
+          </div>
+          <div className="px-6 py-4">
+            {profilePct === 100 ? (
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-full h-2 bg-emerald-100 dark:bg-emerald-900/30 rounded-full overflow-hidden">
+                  <div className="h-full w-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full" />
+                </div>
+              </div>
+            ) : (
+              <div className="w-full h-2 bg-zinc-100 dark:bg-zinc-800 rounded-full mb-4 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-700 ${profilePct >= 60 ? 'bg-gradient-to-r from-amber-500 to-orange-400' : 'bg-gradient-to-r from-rose-500 to-red-500'}`}
+                  style={{ width: `${profilePct}%` }}
+                />
+              </div>
+            )}
+            {profilePct === 100 ? (
+              <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-sm font-medium">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                Profile complete! You'll get the best AI recommendations.
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {profileFields.map(field => (
+                  <div key={field.label}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border ${
+                      field.done
+                        ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400'
+                        : 'bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400'
+                    }`}>
+                    {field.done
+                      ? <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                      : <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="10"/></svg>}
+                    {field.label}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ── Application Stats ────────────────────────────────────── */}
+        <div className="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md rounded-2xl border border-white/60 dark:border-white/10 p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="font-semibold text-zinc-900 dark:text-zinc-100 text-sm">Application Summary</h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Your scheme application history</p>
+            </div>
+            <Link to="/applications" className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 font-medium">
+              View all
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              { label: 'Total',    value: appStats?.total,    grad: 'from-indigo-600 to-violet-600',   bg: 'bg-indigo-50 dark:bg-indigo-950/30',  text: 'text-indigo-700 dark:text-indigo-300' },
+              { label: 'Approved', value: appStats?.approved, grad: 'from-emerald-600 to-teal-600',    bg: 'bg-emerald-50 dark:bg-emerald-950/30', text: 'text-emerald-700 dark:text-emerald-300' },
+              { label: 'Pending',  value: appStats?.pending,  grad: 'from-amber-500 to-orange-500',    bg: 'bg-amber-50 dark:bg-amber-950/30',    text: 'text-amber-700 dark:text-amber-300' },
+              { label: 'Rejected', value: appStats?.rejected, grad: 'from-rose-500 to-red-600',        bg: 'bg-rose-50 dark:bg-rose-950/30',      text: 'text-rose-700 dark:text-rose-300' },
+            ].map(stat => (
+              <div key={stat.label} className={`${stat.bg} rounded-xl p-3 text-center`}>
+                <div className={`text-2xl font-bold ${stat.text} leading-none mb-0.5`}>
+                  {stat.value ?? <span className="inline-block w-8 h-6 bg-zinc-200 dark:bg-zinc-700 rounded animate-pulse" />}
+                </div>
+                <div className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">{stat.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ── Eligibility Snapshot ─────────────────────────────────── */}
+        <div className="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md rounded-2xl border border-white/60 dark:border-white/10 p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-6 h-6 rounded-lg bg-violet-100 dark:bg-violet-900/40 flex items-center justify-center">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" strokeWidth="2.5"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div>
+              <h2 className="font-semibold text-zinc-900 dark:text-zinc-100 text-sm">Eligibility Snapshot</h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Based on your profile details</p>
+            </div>
+          </div>
+          {eligibilityHints.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 py-4 text-center">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-xs">
+                Complete your profile details to see which scheme categories you may qualify for.
+              </p>
+              <Link to="/profile#personal-info" className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-medium flex items-center gap-1">
+                Update profile
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-2 mb-4">
+                {eligibilityHints.map(hint => (
+                  <span key={hint.label}
+                    className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full text-white bg-gradient-to-r ${hint.color} shadow-sm`}>
+                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                    {hint.label}
+                  </span>
+                ))}
+              </div>
+              <Link to="/ai"
+                className="flex items-center gap-2 text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+                Ask AI Advisor for detailed eligibility analysis
+              </Link>
+            </>
+          )}
+        </div>
+
+        {/* ── Personal Information form ─────────────────────────────── */}
+        <div id="personal-info" className="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md rounded-2xl border border-white/60 dark:border-white/10">
           <div className="px-6 py-4 border-b border-indigo-100/60 dark:border-zinc-800">
             <h2 className="font-semibold text-zinc-900 dark:text-zinc-100 text-sm">Personal Information</h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Update your profile details</p>
@@ -276,15 +429,15 @@ export default function Profile() {
           </form>
         </div>
 
-        {/* Account details */}
-        <div className="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md rounded-2xl border border-white/60 dark:border-white/10 shadow-card">
+        {/* ── Account details ───────────────────────────────────────── */}
+        <div className="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md rounded-2xl border border-white/60 dark:border-white/10">
           <div className="px-6 py-4 border-b border-indigo-100/60 dark:border-zinc-800">
             <h2 className="font-semibold text-zinc-900 dark:text-zinc-100 text-sm">Account Details</h2>
           </div>
           <div className="p-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
             {[
-              { label: 'Email', value: profile.email },
-              { label: 'Role', value: profile.roles[0] || 'CITIZEN' },
+              { label: 'Email',   value: profile.email },
+              { label: 'Role',    value: profile.roles[0] || 'CITIZEN' },
               { label: 'User ID', value: profile.id.slice(-8).toUpperCase() },
             ].map(item => (
               <div key={item.label} className="bg-indigo-50/60 dark:bg-indigo-950/20 rounded-xl px-4 py-3">
@@ -295,8 +448,8 @@ export default function Profile() {
           </div>
         </div>
 
-        {/* Active Sessions */}
-        <div className="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md rounded-2xl border border-white/60 dark:border-white/10 shadow-card">
+        {/* ── Active Sessions ───────────────────────────────────────── */}
+        <div className="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md rounded-2xl border border-white/60 dark:border-white/10">
           <div className="px-6 py-4 border-b border-indigo-100/60 dark:border-zinc-800 flex items-center justify-between">
             <div>
               <h2 className="font-semibold text-zinc-900 dark:text-zinc-100 text-sm">Active Sessions</h2>
@@ -351,8 +504,8 @@ export default function Profile() {
           </div>
         </div>
 
-        {/* Change password */}
-        <div className="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md rounded-2xl border border-white/60 dark:border-white/10 shadow-card">
+        {/* ── Change password ───────────────────────────────────────── */}
+        <div className="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md rounded-2xl border border-white/60 dark:border-white/10">
           <div className="px-6 py-4 border-b border-indigo-100/60 dark:border-zinc-800">
             <h2 className="font-semibold text-zinc-900 dark:text-zinc-100 text-sm">Change Password</h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Use a strong password of at least 8 characters</p>
