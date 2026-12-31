@@ -17,12 +17,12 @@ function computeStatus(
   return 'OPEN'
 }
 
-const CONFIG: Record<Status, { label: string; className: string; dot: string }> = {
-  ONGOING:      { label: 'Always Open',  className: 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]',  dot: 'bg-[#15803D]' },
-  OPEN:         { label: 'Open Now',     className: 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]',  dot: 'bg-[#15803D]' },
-  CLOSING_SOON: { label: 'Closing Soon', className: 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]',  dot: 'bg-[#B45309]' },
-  CLOSED:       { label: 'Closed',       className: 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]',  dot: 'bg-[#475569]' },
-  UPCOMING:     { label: 'Opening Soon', className: 'bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]',  dot: 'bg-[#1D4ED8]' },
+const CONFIG: Record<Status, { label: string; className: string; dotClass: string }> = {
+  ONGOING:      { label: 'Always Open',  className: 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/50', dotClass: 'bg-emerald-500' },
+  OPEN:         { label: 'Open Now',     className: 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/50', dotClass: 'bg-emerald-500' },
+  CLOSING_SOON: { label: 'Closing Soon', className: 'bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800/50', dotClass: 'bg-amber-500 animate-pulse' },
+  CLOSED:       { label: 'Closed',       className: 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700', dotClass: 'bg-zinc-400' },
+  UPCOMING:     { label: 'Opening Soon', className: 'bg-indigo-100 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/50', dotClass: 'bg-indigo-500' },
 }
 
 interface Props {
@@ -41,7 +41,7 @@ export default function SchemeStatusBadge({ schemeType, applicationOpenDate, app
 
   return (
     <span className={`inline-flex items-center gap-1.5 border rounded-full px-2.5 py-1 font-medium ${textSize} ${cfg.className}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
+      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${cfg.dotClass}`} />
       {cfg.label}
     </span>
   )

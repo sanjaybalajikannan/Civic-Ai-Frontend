@@ -3,6 +3,25 @@ import { useNavigate, Link } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import type { AuthResponse } from '../api/auth'
 
+const FEATURES = [
+  {
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>,
+    text: 'AI-powered scheme discovery',
+  },
+  {
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>,
+    text: 'Instant eligibility checks',
+  },
+  {
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>,
+    text: '260+ government job alerts',
+  },
+  {
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>,
+    text: 'Application tracking dashboard',
+  },
+]
+
 export default function Login() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
@@ -30,72 +49,108 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex">
-      <div className="hidden md:flex md:w-1/2 bg-gradient-to-br from-[#1E3A8A] to-[#1D4ED8] flex-col justify-between p-12 text-white">
-        <div>
-          <div className="flex items-center gap-3 mb-12">
-            <div className="w-10 h-10 bg-[#0F766E] rounded-xl flex items-center justify-center font-bold text-sm">CA</div>
+      {/* Left panel */}
+      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-indigo-950 via-violet-900 to-indigo-900 flex-col justify-between p-12">
+        <div className="dot-grid absolute inset-0 opacity-30" />
+        <div className="absolute top-20 left-20 w-72 h-72 bg-indigo-500/20 rounded-full blur-3xl" />
+        <div className="absolute bottom-20 right-10 w-56 h-56 bg-violet-500/20 rounded-full blur-3xl" />
+
+        <div className="relative">
+          <div className="flex items-center gap-3 mb-14">
+            <div className="w-10 h-10 bg-gradient-to-br from-indigo-400 to-violet-400 rounded-2xl flex items-center justify-center shadow-glow">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
+                <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+              </svg>
+            </div>
             <div>
-              <div className="font-bold text-lg leading-tight">CivicAI</div>
-              <div className="text-xs text-blue-200">Government Services Portal</div>
+              <div className="font-bold text-white text-lg leading-tight">CivicAI</div>
+              <div className="text-indigo-300 text-xs">Government Services Navigator</div>
             </div>
           </div>
-          <h1 className="text-4xl font-bold mb-4 leading-tight">India's Smartest<br/>Government Navigator</h1>
-          <p className="text-blue-200 text-lg">
-            Ask questions, discover schemes, check eligibility — all powered by AI and official government data.
+
+          <h1 className="text-4xl font-bold text-white mb-4 leading-tight">
+            India's Smartest<br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-violet-300">Government Guide</span>
+          </h1>
+          <p className="text-indigo-200 text-base leading-relaxed mb-10">
+            Ask questions, discover schemes you're eligible for, and track your applications — all in one place.
           </p>
+
+          <div className="space-y-4">
+            {FEATURES.map((f, i) => (
+              <div key={i} className="flex items-center gap-3 bg-white/5 border border-white/10 rounded-xl px-4 py-3 backdrop-blur-sm">
+                <div className="text-indigo-300 shrink-0">{f.icon}</div>
+                <span className="text-indigo-100 text-sm">{f.text}</span>
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="space-y-3">
-          {['Ayushman Bharat (PM-JAY)', 'PM-KISAN Samman Nidhi', 'National Scholarship Portal', 'PM Awas Yojana', 'PM MUDRA Yojana'].map(s => (
-            <div key={s} className="flex items-center gap-2 text-blue-100 text-sm">
-              <span className="text-[#2DD4BF]">✓</span> {s}
-            </div>
-          ))}
-          <p className="text-blue-300 text-xs mt-4">20+ official government schemes in one place</p>
+
+        <div className="relative">
+          <p className="text-indigo-400 text-xs">
+            Data sourced from myScheme.gov.in, pmkisan.gov.in &amp; official portals
+          </p>
         </div>
       </div>
 
-      <div className="flex-1 flex items-center justify-center bg-[#F8FAFC] p-8">
-        <div className="w-full max-w-md">
-          <div className="md:hidden flex items-center gap-3 mb-8">
-            <div className="w-8 h-8 bg-[#1E3A8A] rounded-lg flex items-center justify-center font-bold text-white text-sm">CA</div>
-            <span className="font-bold text-[#1E3A8A]">CivicAI</span>
+      {/* Right panel */}
+      <div className="flex-1 flex items-center justify-center bg-[#F5F3FF] dark:bg-zinc-950 p-8">
+        <div className="w-full max-w-md animate-fade-in">
+          <div className="lg:hidden flex items-center gap-2.5 mb-10">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
+                <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+              </svg>
+            </div>
+            <span className="font-bold text-gradient text-lg">CivicAI</span>
           </div>
-          <h2 className="text-2xl font-bold text-[#0F172A] mb-1">Sign in</h2>
-          <p className="text-[#475569] text-sm mb-8">Access your government services dashboard</p>
+
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-1">Welcome back</h2>
+            <p className="text-zinc-500 dark:text-zinc-400 text-sm">Sign in to your government services dashboard</p>
+          </div>
+
           {error && (
-            <div className="bg-[#FEE2E2] border border-[#FCA5A5] text-[#B91C1C] text-sm rounded-xl px-4 py-3 mb-6">
+            <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-sm rounded-xl px-4 py-3 mb-6 flex items-center gap-2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
               {error}
             </div>
           )}
+
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-sm font-medium text-[#0F172A] mb-1.5">Email address</label>
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Email address</label>
               <input type="email" required value={email} onChange={e => setEmail(e.target.value)}
-                className="w-full border border-[#E2E8F0] rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:border-transparent text-sm bg-white text-[#0F172A]" />
+                placeholder="you@example.com"
+                className="w-full bg-white dark:bg-zinc-900 border border-indigo-100 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all shadow-sm" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[#0F172A] mb-1.5">Password</label>
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Password</label>
               <div className="relative">
-                <input type={showPassword ? 'text' : 'password'} required value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  className="w-full border border-[#E2E8F0] rounded-xl px-4 py-3 pr-11 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:border-transparent text-sm bg-white text-[#0F172A]" />
+                <input type={showPassword ? 'text' : 'password'} required value={password} onChange={e => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full bg-white dark:bg-zinc-900 border border-indigo-100 dark:border-zinc-700 rounded-xl px-4 py-3 pr-11 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all shadow-sm" />
                 <button type="button" onClick={() => setShowPassword(v => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#1D4ED8] transition-colors p-1">
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-indigo-600 transition-colors p-1">
                   {showPassword
-                    ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-                    : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    ? <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                    : <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                   }
                 </button>
               </div>
             </div>
             <button type="submit" disabled={loading}
-              className="w-full bg-[#1D4ED8] text-white py-3 rounded-xl hover:bg-blue-800 disabled:opacity-50 font-medium transition-colors">
-              {loading ? 'Signing in…' : 'Sign in'}
+              className="w-full btn-primary py-3 text-sm disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+              {loading
+                ? <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Signing in…</>
+                : <>Sign in <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></>
+              }
             </button>
           </form>
-          <p className="text-sm text-[#475569] mt-6 text-center">
+
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-6 text-center">
             New to CivicAI?{' '}
-            <Link to="/register" className="text-[#1D4ED8] font-medium hover:underline">Create an account</Link>
+            <Link to="/register" className="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">Create account</Link>
           </p>
         </div>
       </div>

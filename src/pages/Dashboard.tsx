@@ -8,39 +8,43 @@ import SchemeStatusBadge from '../components/SchemeStatusBadge'
 const CARDS = [
   {
     to: '/ai',
-    icon: '🤖',
+    icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>,
     title: 'AI Assistant',
     desc: 'Ask anything — find schemes, understand eligibility, get application guidance.',
-    iconBg: 'bg-[#EDE9FE]',
+    gradient: 'from-violet-600 to-indigo-600',
+    bg: 'bg-violet-50 dark:bg-violet-950/30',
     badge: 'Smart',
-    badgeColor: 'bg-[#6D28D9] text-white',
+    badgeClass: 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white',
   },
   {
     to: '/services',
-    icon: '📋',
+    icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>,
     title: 'Browse Schemes',
     desc: 'Explore government schemes across health, education, agriculture, housing.',
-    iconBg: 'bg-[#DBEAFE]',
+    gradient: 'from-indigo-600 to-cyan-500',
+    bg: 'bg-indigo-50 dark:bg-indigo-950/30',
     badge: null,
-    badgeColor: '',
+    badgeClass: '',
   },
   {
     to: '/jobs',
-    icon: '💼',
+    icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>,
     title: 'Government Jobs',
     desc: 'UPSC, SSC, RRB, IBPS and state govt job notifications updated every hour.',
-    iconBg: 'bg-[#CCFBF1]',
-    badge: 'AI Feed',
-    badgeColor: 'bg-[#0F766E] text-white',
+    gradient: 'from-emerald-600 to-teal-500',
+    bg: 'bg-emerald-50 dark:bg-emerald-950/30',
+    badge: 'Live',
+    badgeClass: 'bg-emerald-500 text-white',
   },
   {
     to: '/applications',
-    icon: '📁',
+    icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>,
     title: 'My Applications',
     desc: 'Track your application status from submission to final decision.',
-    iconBg: 'bg-[#DCFCE7]',
+    gradient: 'from-amber-500 to-orange-500',
+    bg: 'bg-amber-50 dark:bg-amber-950/30',
     badge: null,
-    badgeColor: '',
+    badgeClass: '',
   },
 ]
 
@@ -83,89 +87,103 @@ export default function Dashboard() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1220]">
+    <div className="min-h-screen bg-[#F5F3FF] dark:bg-zinc-950">
       <Navbar />
 
       {/* Hero */}
-      <div className="bg-gradient-to-r from-[#1E3A8A] to-[#1D4ED8] text-white py-10 px-4 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-5 select-none pointer-events-none flex items-center justify-end pr-8">
-          <span className="text-[160px] leading-none">🏛️</span>
-        </div>
+      <div className="relative overflow-hidden bg-gradient-to-br from-indigo-950 via-violet-900 to-indigo-900 text-white py-12 px-4">
+        <div className="dot-grid absolute inset-0 opacity-30" />
+        <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 left-0 w-72 h-72 bg-violet-500/10 rounded-full blur-3xl" />
+
         <div className="max-w-5xl mx-auto relative">
-          <p className="text-blue-300 text-xs font-medium mb-1 uppercase tracking-widest">Government of India</p>
-          <h1 className="text-2xl font-bold mb-1">
-            Welcome back, <span className="text-[#2DD4BF]">{userName}</span>
+          <div className="inline-flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-full px-3 py-1 text-xs text-indigo-200 mb-4 backdrop-blur-sm">
+            <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
+            Government of India · Official Data
+          </div>
+          <h1 className="text-3xl font-bold mb-2">
+            Welcome back, <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-violet-300">{userName}</span>
           </h1>
-          <p className="text-blue-200 text-sm max-w-lg">
+          <p className="text-indigo-200 text-sm max-w-lg mb-6">
             Your AI-powered guide to government schemes and jobs. Ask questions, check eligibility and track applications.
           </p>
-          <div className="flex flex-wrap gap-4 mt-5">
-            <div className="flex items-center gap-1.5 text-xs text-blue-200">
-              <span className="w-1.5 h-1.5 bg-green-400 rounded-full"></span>
-              {schemeCount != null ? `${schemeCount} Scheme${schemeCount !== 1 ? 's' : ''} available` : 'Schemes available'}
+          <div className="flex flex-wrap gap-3">
+            <div className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-xl px-3 py-2 backdrop-blur-sm">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#34D399" strokeWidth="2.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+              <span className="text-xs text-indigo-100">{schemeCount != null ? `${schemeCount} Schemes` : 'Schemes available'}</span>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-blue-200">
-              <span className="w-1.5 h-1.5 bg-blue-400 rounded-full"></span>
-              15+ Jobs this week
+            <div className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-xl px-3 py-2 backdrop-blur-sm">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#818CF8" strokeWidth="2.5"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+              <span className="text-xs text-indigo-100">260+ Job Listings</span>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-blue-200">
-              <span className="w-1.5 h-1.5 bg-[#2DD4BF] rounded-full animate-pulse"></span>
-              AI-powered · Updated hourly
+            <div className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-xl px-3 py-2 backdrop-blur-sm">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C4B5FD" strokeWidth="2.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+              <span className="text-xs text-indigo-100">AI-powered · Updated hourly</span>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 py-7">
+      <div className="max-w-5xl mx-auto px-4 py-8">
         {/* Info banner */}
-        <div className="bg-[#FEF3C7] border border-[#FDE68A] rounded-xl p-3.5 mb-7 flex gap-3 items-start">
-          <span className="text-[#B45309] text-base shrink-0">ℹ️</span>
-          <p className="text-xs text-[#92400E] leading-relaxed">
+        <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-2xl p-4 mb-8 flex gap-3 items-start">
+          <div className="shrink-0 w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D97706" strokeWidth="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
             <strong>Official information only.</strong> All service data is sourced from official government portals (myscheme.gov.in, pmkisan.gov.in, etc.). CivicAI provides guidance — final eligibility is determined by the respective scheme authority.
           </p>
         </div>
 
-        {/* Action cards */}
-        <h2 className="text-xs font-semibold text-[#475569] uppercase tracking-wider mb-3">Quick Actions</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-8">
+        {/* Action cards bento grid */}
+        <h2 className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-4">Quick Actions</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-10">
           {CARDS.map(card => (
             <Link key={card.to} to={card.to}
-              className="bg-white dark:bg-[#111A2E] rounded-xl border border-[#E2E8F0] dark:border-[#22304A] p-4 hover:shadow-md hover:-translate-y-0.5 transition-all flex gap-4 group">
-              <div className={`w-10 h-10 ${card.iconBg} rounded-xl flex items-center justify-center text-xl shrink-0`}>
+              className="group bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md border border-white/60 dark:border-white/10 rounded-2xl p-5 hover:shadow-brand hover:-translate-y-0.5 transition-all duration-300 flex gap-4">
+              <div className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${card.gradient} flex items-center justify-center text-white shrink-0 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
                 {card.icon}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-0.5">
-                  <h3 className="font-semibold text-[#0F172A] dark:text-[#E5EAF3] text-sm group-hover:text-[#1D4ED8] transition-colors">{card.title}</h3>
+                <div className="flex items-center gap-2 mb-1">
+                  <h3 className="font-semibold text-zinc-900 dark:text-zinc-100 text-sm group-hover:text-gradient transition-colors">{card.title}</h3>
                   {card.badge && (
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${card.badgeColor}`}>{card.badge}</span>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${card.badgeClass}`}>{card.badge}</span>
                   )}
                 </div>
-                <p className="text-[#475569] dark:text-[#9AA8BF] text-xs leading-relaxed">{card.desc}</p>
+                <p className="text-zinc-500 dark:text-zinc-400 text-xs leading-relaxed">{card.desc}</p>
               </div>
-              <span className="text-[#CBD5E1] group-hover:text-[#1D4ED8] transition-colors text-lg self-center shrink-0">›</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                className="text-zinc-300 dark:text-zinc-600 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all self-center shrink-0">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
             </Link>
           ))}
         </div>
 
         {/* Closing schemes */}
         {closingSoon.length > 0 && (
-          <div className="mb-8">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="text-[#B45309]">⚠</span>
-              <h2 className="text-sm font-semibold text-[#0F172A] dark:text-[#E5EAF3]">Schemes Closing Soon</h2>
-              <span className="text-xs bg-[#FEF3C7] text-[#B45309] px-2 py-0.5 rounded-full font-medium">Apply before deadline</span>
-              <Link to="/services" className="ml-auto text-xs text-[#1D4ED8] hover:underline">View all →</Link>
+          <div className="mb-10">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#D97706" strokeWidth="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Schemes Closing Soon</h2>
+              <span className="text-xs bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 px-2 py-0.5 rounded-full font-medium">Apply before deadline</span>
+              <Link to="/services" className="ml-auto text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+                View all
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </Link>
             </div>
-            <div className="grid gap-2.5">
+            <div className="grid gap-3">
               {closingSoon.map(s => {
                 const days = daysUntil(s.applicationCloseDate)
                 return (
                   <Link key={s.serviceCode} to={`/services/${s.serviceCode}`}
-                    className="bg-white dark:bg-[#111A2E] border border-[#FDE68A] rounded-xl p-4 hover:border-[#F59E0B] hover:shadow-sm transition-all flex items-start justify-between gap-4 group">
+                    className="group bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md border border-amber-200/60 dark:border-amber-800/30 rounded-2xl p-4 hover:border-amber-400 hover:shadow-card transition-all flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-[#0F172A] dark:text-[#E5EAF3] text-sm group-hover:text-[#1D4ED8] transition-colors">{s.serviceName}</h3>
-                      <p className="text-xs text-[#475569] mt-0.5">{s.authority}</p>
+                      <h3 className="font-semibold text-zinc-900 dark:text-zinc-100 text-sm group-hover:text-gradient transition-colors">{s.serviceName}</h3>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{s.authority}</p>
                     </div>
                     <div className="shrink-0 text-right">
                       <SchemeStatusBadge
@@ -174,7 +192,7 @@ export default function Dashboard() {
                         applicationCloseDate={s.applicationCloseDate}
                       />
                       {days !== null && days >= 0 && (
-                        <p className="text-xs text-[#B45309] font-semibold mt-1">
+                        <p className="text-xs text-amber-600 dark:text-amber-400 font-semibold mt-1">
                           {days === 0 ? 'Last day!' : `${days}d left`}
                         </p>
                       )}
@@ -188,33 +206,43 @@ export default function Dashboard() {
 
         {/* Urgent jobs */}
         {urgentJobs.length > 0 && (
-          <div className="mb-8">
-            <div className="flex items-center justify-between mb-3">
+          <div className="mb-10">
+            <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <span className="text-[#B91C1C]">🔥</span>
-                <h2 className="text-sm font-semibold text-[#0F172A] dark:text-[#E5EAF3]">Job Deadlines This Week</h2>
-                <span className="text-xs bg-[#FEE2E2] text-[#B91C1C] px-2 py-0.5 rounded-full">{urgentJobs.length} closing soon</span>
+                <div className="w-6 h-6 rounded-lg bg-red-100 dark:bg-red-900/40 flex items-center justify-center">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                </div>
+                <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Job Deadlines This Week</h2>
+                <span className="text-xs bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400 px-2 py-0.5 rounded-full">{urgentJobs.length} closing soon</span>
               </div>
-              <Link to="/jobs" className="text-xs text-[#1D4ED8] hover:underline">View all →</Link>
+              <Link to="/jobs" className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+                View all
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </Link>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {urgentJobs.slice(0, 4).map(job => {
                 const daysLeft = job.applicationCloseDate
                   ? Math.ceil((new Date(job.applicationCloseDate).getTime() - Date.now()) / 86400000)
                   : null
                 return (
                   <Link key={job.jobCode} to={`/jobs/${job.jobCode}`}
-                    className="bg-white dark:bg-[#111A2E] border border-[#FEE2E2] rounded-xl p-4 hover:border-[#FCA5A5] hover:shadow-sm transition-all group">
+                    className="group bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md border border-red-100/60 dark:border-red-900/30 rounded-2xl p-4 hover:border-red-300 hover:shadow-card transition-all">
                     <div className="flex justify-between items-start gap-2">
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-medium text-sm text-[#0F172A] dark:text-[#E5EAF3] leading-tight group-hover:text-[#1D4ED8] transition-colors">{job.jobTitle}</h3>
-                        <p className="text-xs text-[#1D4ED8] font-medium mt-0.5">{job.organization}</p>
+                        <h3 className="font-medium text-sm text-zinc-900 dark:text-zinc-100 leading-tight group-hover:text-gradient transition-colors">{job.jobTitle}</h3>
+                        <p className="text-xs text-indigo-600 dark:text-indigo-400 font-medium mt-0.5">{job.organization}</p>
                         {job.vacancies != null && (
-                          <p className="text-xs text-[#475569] mt-1">👥 {job.vacancies.toLocaleString('en-IN')} vacancies</p>
+                          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 flex items-center gap-1">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                            {job.vacancies.toLocaleString('en-IN')} vacancies
+                          </p>
                         )}
                       </div>
-                      <span className={`text-xs font-bold px-2 py-1 rounded-full shrink-0 ${
-                        daysLeft === 0 ? 'bg-[#B91C1C] text-white' : 'bg-[#FEE2E2] text-[#B91C1C]'
+                      <span className={`text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${
+                        daysLeft === 0
+                          ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-sm'
+                          : 'bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400'
                       }`}>
                         {daysLeft === 0 ? 'Today!' : daysLeft === 1 ? 'Tomorrow!' : `${daysLeft}d`}
                       </span>
@@ -228,12 +256,13 @@ export default function Dashboard() {
 
         {/* Official portals */}
         <div>
-          <p className="text-xs font-semibold text-[#475569] uppercase tracking-wider mb-2">Official Portals</p>
+          <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-3">Official Portals</p>
           <div className="flex flex-wrap gap-2">
             {PORTALS.map(site => (
               <a key={site.url} href={site.url} target="_blank" rel="noreferrer"
-                className="text-xs bg-white dark:bg-[#111A2E] border border-[#E2E8F0] dark:border-[#22304A] text-[#1D4ED8] px-3 py-1.5 rounded-full hover:border-[#1D4ED8] hover:shadow-sm transition-all">
-                ↗ {site.label}
+                className="inline-flex items-center gap-1.5 text-xs bg-white/80 dark:bg-zinc-900/80 backdrop-blur-sm border border-indigo-100 dark:border-zinc-700 text-indigo-600 dark:text-indigo-400 px-3.5 py-2 rounded-full hover:border-indigo-400 hover:shadow-sm transition-all">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                {site.label}
               </a>
             ))}
           </div>
