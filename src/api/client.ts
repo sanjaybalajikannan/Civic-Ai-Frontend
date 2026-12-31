@@ -54,7 +54,7 @@ function redirectToLogin() {
   window.location.href = '/login'
 }
 
-async function doRefresh(): Promise<string | null> {
+export async function doRefresh(): Promise<string | null> {
   const refreshToken = localStorage.getItem('refreshToken')
   if (!refreshToken) { redirectToLogin(); return null }
   try {

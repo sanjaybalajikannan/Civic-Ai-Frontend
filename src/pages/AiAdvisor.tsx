@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import { loadChatHistory } from '../api/ai'
-import { ensureValidToken, BASE_URL } from '../api/client'
+import { ensureValidToken, doRefresh, BASE_URL } from '../api/client'
 
 // ── types ─────────────────────────────────────────────────────────────────
 interface ChatMessage {
@@ -294,16 +294,32 @@ export default function AiAdvisor() {
     const history = messages.slice(1).slice(-10).map(m => ({ role: m.role, content: m.content }))
 
     try {
-      const jwtToken = await ensureValidToken()
-      const response = await fetch(`${BASE_URL}/api/v1/ai/chat/stream`, {
+      let jwtToken = await ensureValidToken()
+      let response = await fetch(`${BASE_URL}/api/v1/ai/chat/stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {}) },
         body: JSON.stringify({ message: text, history }),
         signal: controller.signal,
       })
+
+      if (response.status === 401) {
+        jwtToken = await doRefresh()
+        if (!jwtToken) return  // doRefresh already redirected to /login
+        response = await fetch(`${BASE_URL}/api/v1/ai/chat/stream`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwtToken}` },
+          body: JSON.stringify({ message: text, history }),
+          signal: controller.signal,
+        })
+      }
+
       if (!response.ok) {
-        const errText = await response.text().catch(() => 'Chat request failed')
-        throw new Error(errText || `HTTP ${response.status}`)
+        let errMsg = 'Chat request failed. Please try again.'
+        try {
+          const parsed = JSON.parse(await response.text())
+          if (parsed.message) errMsg = parsed.message
+        } catch { /* ignore parse failure */ }
+        throw new Error(errMsg)
       }
 
       const reader = response.body!.getReader()
